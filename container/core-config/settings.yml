@@ -67,6 +67,9 @@ outgoing:
 # answering: yahoo, "duckduckgo web", mwmbl. Blocked: duckduckgo (CAPTCHA), brave and
 # google cse (429, 180 s suspensions that slow every query), google ("access denied"),
 # qwant (CAPTCHA), bing (connection error), yep. Re-probe before re-enabling one:
+# 2026-11-26: "duckduckgo web" returns 0 rows with an EMPTY unresponsive_engines
+# (log: "vqd: got HTTP 202"), also on the 2026.11.23-a7163d091 image that carries
+# upstream's #6977 fix. Left enabled so a recovery shows up without a config change.
 #   curl -G .../search --data-urlencode q=test --data-urlencode engines=<name> \
 #     --data-urlencode format=json | jq '.results|length, .unresponsive_engines'
 engines:
@@ -200,11 +203,11 @@ engines:
     shortcut: bnk
     categories: [finance, finance poland]
     disabled: false
-  # Parkiet (parkiet.com) - Bloomberg Polska daily. The search shell at
-  # /szukaj/<terms> ships an EMPTY container; the rows come from the same
-  # URL with ?ajax=1&page=<n>, which answers JSON {html, isLoadMore}.
-  # Plain /szukaj?q=... 301s to /. Verified
-  # 2026-11-08.
+  # Parkiet (parkiet.com) - Bloomberg Polska daily. /szukaj/<terms>?page=<n>
+  # server-renders the rows (li.news-item in ul.news-list-page); the old
+  # ?ajax=1 JSON endpoint died in a redesign after 2026-11-08 and the engine
+  # crashed on every query until it was rewritten. Plain /szukaj?q=... 301s
+  # to /. Verified 2026-11-26.
   - name: parkiet
     engine: parkiet
     shortcut: prt

@@ -106,9 +106,18 @@ stderr on a pinned or ranged query — it is the only place any of those failure
   not the company. Unfiltered, "has anyone written about Gränges" is answered "yes, twice". So
   read `site_rows` before reading an empty answer as a broken engine.
   `finance` is now the **union** of both markets, not a synonym for the Polish set.
+- **The finance engines are scrapers, and a site redesign breaks them one at a time.** The
+  category still answers with the others, so a short `finance poland` reads as a quiet day. On
+  2026-11-26 three of nine were out: `parkiet` crashed on every query after a redesign (since
+  fixed), `rdf` was `Suspended: CAPTCHA` and `stooq` timed out (stooq.com unreachable). Read
+  `.unresponsive_engines` before reading the row count — but an empty list does not clear them:
+  only `parkiet`, `gpw`, `stooq` and `rdf` recognise a changed page and raise. `sii`, `dna rynkow`,
+  `biznesradar`, `bankier` and `placera` raise only on a bad HTTP status, so a redesign served as
+  200 reads as zero rows. A source that is suddenly always empty is suspect. See
+  `references/categories.md`.
 - **A pinned engine that is not loaded runs the default search, and the API
-  reports nothing wrong.** `engines=mojeek news` returns default-category rows from
-  `mwmbl` and `duckduckgo web` — a caller who pins one engine and counts
+  reports nothing wrong.** `engines=mojeek news` returns default-category rows (from
+  `mwmbl` and `yahoo` as of 2026-11-26) — a caller who pins one engine and counts
   results gets someone else's. **The response now names the pin** — `unknown_engines` in the JSON,
   alongside `unresponsive_engines` (fork-side, 2026-10-30). The fallback behaviour is unchanged:
   the default search still runs. `sxq` reports that field, and still infers the same thing from

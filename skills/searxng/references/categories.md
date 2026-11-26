@@ -33,6 +33,23 @@ above are pre-move — subtract these engines from any post-move count. The earl
 idea is realized as `finance poland`: the hyphenated name sorts beside `finance` and works in
 `-c`/API/tab, but `!finance_poland` is not a bang (SearXNG rewrites `-` in bangs).
 
+Re-measured 2026-11-26, `-c 'finance poland'` + `q=orlen`: **65 rows** — `biznesradar` 20,
+`gpw` 15, `bankier` 10, `parkiet` 10, `sii` 10, `ksiazak` 1 — with `rdf` and `stooq` in
+`.unresponsive_engines`:
+
+| Engine | State 2026-11-26 | Meaning |
+|---|---|---|
+| `parkiet` | `unexpected crash` → **fixed** | parkiet.com was redesigned after 2026-11-08: the `?ajax=1` JSON endpoint now returns the full HTML page. The engine now parses the page and raises on a page without the `search_results` marker. |
+| `rdf` | `CAPTCHA`, then `Suspended: CAPTCHA` | Incapsula interstitial for this egress IP, KRS-number queries included. Site-side; the suspension lifts on its own. |
+| `stooq` | `timeout` | stooq.com did not answer a plain `curl` from the host within 30 s either — an outage, not the engine. |
+
+A crash or captcha state in `.unresponsive_engines` is the engine doing its job. But only
+`parkiet`, `gpw`, `stooq` and `rdf` check that the page is what they expect. `sii`, `dna rynkow`,
+`biznesradar`, `bankier` and `placera` raise only on a non-200 status, so a redesign served as
+200 makes them return **zero rows with nothing in `.unresponsive_engines`**. The WordPress REST
+engines (`ksiazak`, `aktienyheterna`) crash on a non-JSON body. An engine that is suddenly
+empty for every query is broken until a manual probe says otherwise.
+
 `finance sweden` (new 2026-10-30) is the Swedish subset, added for the two Avanza books, which
 carry ~23 and ~17 Swedish names and had 23 RSS feeds but no way to ask "has anyone written about
 Gränges". It holds `aktienyheterna` (`!akn`) and `placera` (`!pla`), both also in `finance`, so
@@ -143,6 +160,11 @@ Captured in the same run, and **not** verified individually — these are single
 - `kickass` (files), `flaticon` (icons), `metacpan` (packages), `openalex` (scientific
   publications), `searchmysite` (blogs), `geizhals` (shopping, still failing 2026-10-30), `shopify stock` (other)
 - `github` — suspended later the same day by over-querying, not failing. See the next section.
+- `duckduckgo web` in `general` — **0 rows with an empty `.unresponsive_engines`** since at
+  least 2026-11-26, pinned or not (server log: `vqd: got HTTP 202`, DDG's bot challenge). The
+  engine swallows the error, so this one is invisible to the usual check: an empty pinned
+  `duckduckgo web` is a blocked engine, not "no results". The `general` search runs on `mwmbl` and
+  `yahoo` alone until it recovers.
 
 `yahoo` is the reason to distrust a one-shot matrix: it appeared broken in one sample and
 worked in three pinned queries a minute later. Engine availability here is a **sample**, not a

@@ -1,49 +1,48 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Parkiet (parkiet.com) — Polish business daily (Bloomberg Polska), search
 
-The visible page at::
+The rows are server-rendered into the search page itself::
 
-    https://www.parkiet.com/szukaj/<terms>
-
-is a client-side shell whose result container is **empty in the HTML**; the
-rows are fetched from the same URL with ``?ajax=1`` appended, which answers
-JSON ``{"isLoadMore": 0|1, "html": "<fragment>"}`` — server-rendered rows the
-engine parses out of the fragment (the JS load-more does exactly this)::
-
-    https://www.parkiet.com/szukaj/<terms>?ajax=1&page=<n>
+    https://www.parkiet.com/szukaj/<terms>?page=<n>
 
 .. attention::
 
-   **Plain ``/szukaj?q=...`` is dead and ``?page=`` is ignored.** Measured
-   2026-11-08: ``/szukaj?q=KGHM`` answers **301 to ``/``** (the site's own
-   "Redirecting to /" stub — the old query form no longer exists), and the
-   term must live in the *path*: ``/szukaj/KGHM`` works, with spaces
-   percent-encoded (``/szukaj/CYFROWY%20POLSAT`` returns 10 rows). Inside the
-   JSON fragment one row is a ``content--block``: title anchor to
-   ``/<section>/art<id>-<slug>`` plus ``<h2 class="t--60">``, a
-   ``.overline--comp`` date ``17:43 - 06.11.2026`` and a ``.teaser--lead``
-   teaser. No matches is an empty fragment with ``isLoadMore: 0`` — zero
-   results, not an error.
+   **The site was redesigned between 2026-11-08 and 2026-11-26.** Before, the
+   page was an empty shell and the rows came from ``?ajax=1`` as JSON
+   ``{"html": ...}``; now ``?ajax=1`` returns the full HTML page and the old
+   ``content--block`` markup is gone. Measured 2026-11-26: one row is a
+   ``li.news-item`` inside ``ul.news-list-page`` — the title anchor in
+   ``h2.news-item__title`` (absolute URL), ``p.news-item__lead`` teaser and
+   ``time.news-item__time[datetime]`` in ISO 8601. Other ``news-item`` lists
+   on the page are sidebars, not hits.
 
-The bare page is served to any UA (the Incapsula-free host); a browser-like
-UA is required — ``SearXNG/2026.01`` is fine on ``/szukaj/<term>``.
+   **Plain ``/szukaj?q=...`` is dead.** ``/szukaj?q=KGHM`` answers 301 to
+   ``/``; the term must live in the *path*, spaces percent-encoded.
+
+   **Empty vs broken.** Every search page carries the ad-targeting marker
+   ``"pageType","value":"search_results"``; a page with that marker and no
+   ``news-list-page`` is zero results. A page without the marker is not a
+   search page and raises, so the next redesign is a visible failure rather
+   than a silent empty answer — which is how this one went unnoticed.
+
+A script UA (``SearXNG/...``) is served the same page as a browser.
 """
 
-import json
-import re
 from datetime import datetime
 from urllib.parse import quote, urlencode
 
+from lxml import html
+
 from searx.exceptions import SearxEngineResponseException
 from searx.result_types import EngineResults
-from searx.utils import html_to_text
+from searx.utils import eval_xpath, eval_xpath_getindex, eval_xpath_list, extract_text
 
 about = {
     "website": "https://www.parkiet.com",
     "official_api_documentation": None,
     "use_official_api": False,
     "require_api_key": False,
-    "results": "JSON (HTML fragment)",
+    "results": "HTML",
 }
 
 categories = ["finance", "finance poland"]
@@ -51,23 +50,13 @@ paging = True
 
 base_url = "https://www.parkiet.com"
 
-# One row per content--block inside the JSON "html" fragment.
-_ITEM_RE = re.compile(
-    r'<div class="overline--comp[^"]*">(?P<date>[^<]+)</div>.*?'
-    r'href="(?P<href>/[^"]*art\d+[^"]*)"[^>]*>\s*<h2[^>]*>(?P<title>.*?)</h2>.*?'
-    r'<p class="teaser--lead[^"]*">(?P<teaser>.*?)</p>',
-    re.S,
-)
-
-_DATE_FMT = "%H:%M - %d.%m.%Y"
+_SEARCH_PAGE_MARKER = '"pageType","value":"search_results"'
 
 
 def request(query, params):
-    # The term is a path segment (spaces percent-encode); page 1 is the same
-    # URL with page=1, which the site's load-more uses.
-    params["url"] = f"{base_url}/szukaj/{quote(query.strip())}?" + urlencode(
-        {"ajax": "1", "page": params.get("pageno", 1)}
-    )
+    params["url"] = f"{base_url}/szukaj/{quote(query.strip())}"
+    if params.get("pageno", 1) > 1:
+        params["url"] += "?" + urlencode({"page": params["pageno"]})
     params["raise_for_httperror"] = False
     return params
 
@@ -75,30 +64,26 @@ def request(query, params):
 def response(resp) -> EngineResults:
     if resp.status_code != 200:
         raise SearxEngineResponseException(f"parkiet: unexpected status {resp.status_code}")
-
-    try:
-        fragment = json.loads(resp.text)["html"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        raise SearxEngineResponseException(f"parkiet: not the ajax JSON ({exc})") from exc
+    if _SEARCH_PAGE_MARKER not in resp.text:
+        raise SearxEngineResponseException("parkiet: not a search results page (layout changed?)")
 
     results = EngineResults()
-    seen = set()
-    for match in _ITEM_RE.finditer(fragment):
-        url = f"{base_url}{match.group('href')}"
-        if url in seen:
-            continue
-        seen.add(url)
-
-        title = _text(match.group("title"))
-        if not title:
+    dom = html.fromstring(resp.text)
+    for item in eval_xpath_list(
+        dom,
+        '//ul[contains(@class, "news-list-page")]/li[contains(@class, "news-item")]',
+    ):
+        url = eval_xpath_getindex(item, './/h2[contains(@class, "news-item__title")]/a/@href', 0, default=None)
+        title = extract_text(eval_xpath(item, './/h2[contains(@class, "news-item__title")]/a'))
+        if not url or not title:
             continue
         results.add(
             results.types.LegacyResult(
                 {
                     "url": url,
                     "title": title,
-                    "content": _text(match.group("teaser")),
-                    "publishedDate": _published(match.group("date")),
+                    "content": extract_text(eval_xpath(item, './/p[contains(@class, "news-item__lead")]')) or "",
+                    "publishedDate": _published(eval_xpath_getindex(item, ".//time/@datetime", 0, default="")),
                 }
             )
         )
@@ -106,12 +91,8 @@ def response(resp) -> EngineResults:
     return results
 
 
-def _text(fragment: str) -> str:
-    return re.sub(r"\s+", " ", html_to_text(fragment)).strip()
-
-
 def _published(value: str) -> datetime | None:
     try:
-        return datetime.strptime(value.strip(), _DATE_FMT)
+        return datetime.fromisoformat(value)
     except ValueError:
         return None

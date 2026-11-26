@@ -425,6 +425,30 @@ changes to the base file do not conflict.
   is now identical too — the `/image_proxy` mismatch above was the old pin — but
   it carries no fork change, so it stays unmounted.
 
+  **Re-run 2026-11-26, pin moved to `2026.11.23-a7163d091`** (upstream HEAD
+  at that day's merge). The mounted core files, `github.py` and `bing_news.py`
+  are again byte-identical between the image and `upstream/master`. The move
+  was meant to pick up `a7163d091` (upstream #6977): under the `2026.11.17`
+  pin `duckduckgo web` returned **0 rows with an empty `unresponsive_engines`**
+  (log: `vqd: got HTTP 202`). It still does on the new image, so from this
+  egress IP that is a DDG bot challenge, not the header bug #6977 fixed.
+
+- **A fork-local scraper must raise on a page it does not recognise.** The
+  finance engines parse HTML or private endpoints that their sites change
+  without notice. If an engine raises, the source shows up in
+  `.unresponsive_engines` (`unexpected crash`); if it returns zero rows, the
+  category just looks quiet. Each engine therefore checks for a positive
+  marker of "this is a results page" before it counts rows. 2026-11-26:
+  parkiet.com's redesign turned the `?ajax=1` JSON endpoint into the full HTML
+  page. The old engine raised on the non-JSON body, which is how the break
+  surfaced. The rewrite parses the page and keys on the ad-targeting marker
+  `"pageType","value":"search_results"`: present with no `news-list-page`
+  means zero hits, absent means raise. Tests pin both sides
+  (`tests/unit/test_engine_parkiet.py`). **Not yet followed everywhere
+  (checked 2026-11-26):** `parkiet`, `gpw`, `stooq` and `rdf` check for a
+  marker; `sii`, `dna_rynkow`, `biznesradar`, `bankier` and `placera` raise
+  only on a non-200 status, so their next redesign will read as zero rows.
+
 - **The container runs the pinned upstream image, not this repo's source.**
   Anything edited under `searx/` here is inert until it is bind-mounted in
   `docker-compose.override.yml`, and that failure is silent: the repo looks

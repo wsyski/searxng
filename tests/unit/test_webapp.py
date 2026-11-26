@@ -20,6 +20,9 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
     def setUp(self):
         super().setUp()
 
+        # behave like a request from a reverse proxy, otherwise botdetection logs a missing-header error
+        self.client.environ_base["HTTP_X_REAL_IP"] = "127.0.0.1"
+
         # skip init function (no external HTTP request)
         def dummy(*args, **kwargs):  # pylint: disable=unused-argument
             pass

@@ -102,14 +102,6 @@ class TestLocales(SearxTestCase):
             # approximation rule (*by territory*) -> territory has priority over the lang:
             # A user selects region 'fr-BE' which should end in nl-BE
             ('fr-BE', ['fr-FR', 'fr-CA', 'nl-BE'], 'nl-BE'),
-            # approximation rule (*by language*) -> Check in which territories
-            # the language has an official status and if one of these
-            # territories is supported:
-            # A user selects fr with 2 locales where fr is a offical language,
-            # the get_engine_locale selects the locale by looking at the
-            # "population percent" and this percentage has a higher amount in
-            # BE (population 38%) compared to IT (population 20).
-            ('fr', ['fr-BE', 'fr-IT'], 'fr-BE'),
         ]
     )
     def test_locale_optimized_territory(self, locale: str, locale_list: list[str], expected_locale: str):
@@ -120,3 +112,15 @@ class TestLocales(SearxTestCase):
              optimized with first priority on territory and second on language.
         """
         self.assertEqual(locales.match_locale(locale, locale_list), expected_locale)
+
+    def test_locale_optimized_by_language(self):
+        # approximation rule (*by language*) -> Check in which territories
+        # the language has an official status and if one of these
+        # territories is supported:
+        # A user selects fr with 2 locales where fr is a offical language,
+        # the get_engine_locale selects the locale by looking at the
+        # "population percent" and this percentage has a higher amount in
+        # BE (population 38%) compared to IT (population 20).
+        with self.assertLogs('searx.locales', level='WARNING') as cm:
+            self.assertEqual(locales.match_locale('fr', ['fr-BE', 'fr-IT']), 'fr-BE')
+        self.assertIn('WARNING:searx.locales:build_engine_locales: skip locale tag fr-IT / unknown by babel', cm.output)

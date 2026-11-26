@@ -77,6 +77,8 @@ class PluginIPSelfInfo(SearxTestCase):
         answer = gettext("Your IP is: ") + "100::"
         headers = {}
         environ_overrides = {"REMOTE_ADDR": "1.2.3.4.5"}
+        # the missing-header error is logged once per process; reset so it is asserted here
+        self.setattr4test(searx.botdetection._helpers, "_logged_errors", [])  # pylint: disable=protected-access
         with self.assertLogs("searx.botdetection", level="ERROR") as ctx:
             result = self.client.post("/search", data={"q": "ip"}, headers=headers, environ_overrides=environ_overrides)
             self.assertIn(answer, str(result.data))
@@ -84,6 +86,7 @@ class PluginIPSelfInfo(SearxTestCase):
             "ERROR:searx.botdetection:REMOTE_ADDR: '1.2.3.4.5' does not appear to be an IPv4 or IPv6 address / discard REMOTE_ADDR from WSGI environment",
             ctx.output,
         )
+        self.assertIn("ERROR:searx.botdetection:X-Forwarded-For nor X-Real-IP header is set!", ctx.output)
 
     def test_X_Real_IP_is_invalid(self):
         # when a client fakes a X-Real-IP header with an invalid IP 1.2.3.4.5 in

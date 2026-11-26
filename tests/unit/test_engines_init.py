@@ -25,7 +25,10 @@ class TestEnginesInit(SearxTestCase):
             {'engine': 'dummy', 'name': 'engine2', 'shortcut': 'e2', 'categories': 'onions'},
         ]
 
-        engines.load_engines(engine_list)
+        with self.assertLogs('searx.engines', level='ERROR') as cm:
+            engines.load_engines(engine_list)
+        self.assertEqual(len(cm.output), 1)
+        self.assertIn("engine2: can't register engine (loading engine failed)", cm.output[0])
         self.assertEqual(len(engines.engines), 1)
         self.assertIn('engine1', engines.engines)
         self.assertNotIn('onions', engines.categories)

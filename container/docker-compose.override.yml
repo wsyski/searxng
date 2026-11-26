@@ -36,7 +36,7 @@ services:
       # container uid 977 to host 100976. FORCE_OWNERSHIP=false in ./.env is what
       # stops it. See DESIGN.md -> Local deployment for the recovery command.
       # Fork-local engines, single files rather than the whole engines directory
-      # so the image's other engines (2026.11.5-3e95f6cd2) stay untouched. The image is pinned, so
+      # so the image's other engines stay untouched. The image is pinned, so
       # anything in searx/engines/ is invisible to the container without this —
       # an engine that is written and registered but not mounted simply does not
       # appear in /config, and there is no error to tell you why.
@@ -80,6 +80,8 @@ services:
       # 2026.10.9 pin it was not identical to the image): the field is reported
       # in the JSON response only, which is what the consumers read.
       # Re-checked 2026-11-06 for the 2026.11.5-3e95f6cd2 pin: clean.
+      # Re-checked 2026-11-26 for the 2026.11.23-a7163d091 pin: clean (also
+      # github.py and bing_news.py: image == upstream HEAD).
       # That diff now shows the fork hunks, so the rule going forward is: when
       # SEARXNG_VERSION in ./.env moves, RE-RUN ALL THREE DIFFS and confirm each
       # one differs from the new image ONLY by the fork hunks. Anything else is

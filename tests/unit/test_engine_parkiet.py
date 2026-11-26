@@ -3,21 +3,22 @@
 
 """Tests for the Parkiet (parkiet.com) search engine.
 
-Pinned behaviours, all measured on the live site 2026-11-08:
+Pinned behaviours, measured on the live site 2026-11-26 (the site was
+redesigned after 2026-11-08: ``?ajax=1`` now returns the full HTML page, not
+JSON, and the rows are server-rendered into it):
 
-- the visible page is a shell whose container is EMPTY; the rows come from
-  the same URL with ``?ajax=1``, which answers JSON ``{html, isLoadMore}``.
-  The engine must parse the fragment out of that JSON, not the page.
 - the term is a PATH segment (``/szukaj/<terms>``); the query form
   ``/szukaj?q=...`` 301s to ``/`` and can never yield rows.
-- no matches is an empty fragment with ``isLoadMore: 0`` — zero results.
-- a non-JSON answer (the shell, an error page) is an engine failure, not an
-  empty result set.
+- rows are ``li.news-item`` inside ``ul.news-list-page``; the link is
+  absolute, the date is ``time[datetime]`` in ISO 8601.
+- no matches is a search page (``"pageType","value":"search_results"``)
+  with no ``news-list-page`` list — zero results.
+- a page without that marker (a redirect to the home page, a new layout)
+  is an engine failure, not an empty result set.
 """
 
-import json
 import typing as t
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 
 import searx.engines
@@ -39,36 +40,36 @@ def _url(params: OnlineParamTypes) -> str:
 
 def _resp(payload, status_code=200):
     r = Mock()
-    r.text = payload if isinstance(payload, str) else json.dumps(payload)
+    r.text = payload
     r.status_code = status_code
     return r
 
 
-# Real markup, trimmed from the ajax fragment: one content--block per row —
-# overline date, title anchor to /section/art<id>-slug, teaser paragraph.
-FRAGMENT = """\
-<div class="row">
-<div data-mrf-placement="1" class="row content--block -small">
-<div class="md:w-54"><a data-gtm-trigger="image" href="/gielda/art45457261-wyprzedaz" class="contentLink placement--img"><picture></picture></a></div>
-<div class="col--fill">
-<div class="overline--comp pb-1"> 17:43 - 06.11.2026 </div>
-<a data-gtm-trigger="title" class="contentLink !line-clamp-4" href="/gielda/art45457261-wyprzedaz-spolek-z-sektora-ai" >
-<h2 class="t--60"> Wyprzedaz spolek z sektora AI zatrziesla rynkami </h2>
-</a>
-<p class="teaser--lead lead--30"> Potzna przecena w USA i Azji napedzila strachu inwestorom. </p>
-</div>
-</div>
-<div data-mrf-placement="2" class="row content--block -small">
-<div class="col--fill">
-<div class="overline--comp pb-1"> 09:10 - 05.11.2026 </div>
-<a data-gtm-trigger="title" class="contentLink" href="/biura-maklerskie/art45455691-trzy-zlote-dekady" >
-<h2 class="t--60"> Trzy zlote dekady izby domow maklerskich </h2>
-</a>
-<p class="teaser--lead lead--30"> Historia izby. </p>
-</div>
-</div>
-</div>
-"""
+MARKER = '<script>var t={"targets":[{"key":"pageType","value":"search_results"}]};</script>'
+
+# Real markup, trimmed from /szukaj/orlen on 2026-11-26.
+PAGE = "<html><head>" + MARKER + """</head><body>
+<ul class="news-item-list"><li class="news-item"><h2 class="news-item__title">
+<a href="https://www.parkiet.com/gielda/art1-sidebar">Not a search row</a></h2></li></ul>
+<ul class="news-list-page" data-listing-items>
+<li class="news-item" data-mrf-placement="1">
+<a class="news-item__media contentLink" href="https://www.parkiet.com/surowce-i-paliwa/art45541441-mniej-ropy"><picture></picture></a>
+<div class="news-item__body">
+<a class="news-item__kicker" href="https://www.parkiet.com/firmy/surowce-i-paliwa">Surowce i paliwa</a>
+<h2 class="news-item__title"><a class="contentLink" href="https://www.parkiet.com/surowce-i-paliwa/art45541441-mniej-ropy">Mniej ropy i gazu z <mark class="search-mark">Orlenu</mark>. Koncern liczy na akwizycje</a></h2>
+<p class="news-item__lead">W tym roku płocka spółka planuje do 16 odwiertów.</p>
+<div class="news-item__footer">
+<a class="quote quote--up" href="https://www.parkiet.com/firmy/239031-orlen-sa"><span class="quote__ticker">PKN</span></a>
+<time class="news-item__time" datetime="2026-11-26T05:13:00+01:00" data-relative-time>26.11.2026, 05:13</time>
+</div></div></li>
+<li class="news-item" data-mrf-placement="2">
+<div class="news-item__body">
+<h2 class="news-item__title"><a class="contentLink" href="https://www.parkiet.com/gielda/art45539441-indeksy">Indeksy w Warszawie nadal mają pod górkę</a></h2>
+<div class="news-item__footer"></div>
+</div></li>
+</ul></body></html>"""
+
+NO_MATCHES = "<html><head>" + MARKER + "</head><body><p>Brak wyników</p></body></html>"
 
 
 class ParkietEngineTests(SearxTestCase):
@@ -79,17 +80,17 @@ class ParkietEngineTests(SearxTestCase):
         super().setUp()
         self.engine = t.cast(t.Any, searx.engines.engines["parkiet"])
 
-    def test_request_puts_the_term_in_the_path_with_the_ajax_flag(self):
+    def test_request_puts_the_term_in_the_path(self):
         params = _params()
         self.engine.request("KGHM", params)
-        self.assertIn("/szukaj/KGHM?", _url(params))
-        self.assertIn("ajax=1", _url(params))
+        self.assertIn("/szukaj/KGHM", _url(params))
         self.assertNotIn("?q=", _url(params))
+        self.assertNotIn("ajax", _url(params))
 
     def test_request_percent_encodes_spaces(self):
         params = _params()
         self.engine.request("cyfrowy polsat", params)
-        self.assertIn("/szukaj/cyfrowy%20polsat?", _url(params))
+        self.assertIn("/szukaj/cyfrowy%20polsat", _url(params))
 
     def test_request_carries_the_page_number(self):
         params = _params(pageno=2)
@@ -102,23 +103,35 @@ class ParkietEngineTests(SearxTestCase):
     def test_the_category_is_finance_poland(self):
         self.assertEqual(self.engine.categories, ["finance", "finance poland"])
 
-    def test_response_parses_the_json_fragment(self):
-        results = self.engine.response(_resp({"html": FRAGMENT, "isLoadMore": 1}))
+    def test_response_parses_the_search_list_only(self):
+        results = [t.cast(LegacyResult, r) for r in self.engine.response(_resp(PAGE))]
         self.assertEqual(len(results), 2)
-        first = t.cast(LegacyResult, list(results)[0])
-        self.assertEqual(first["url"], "https://www.parkiet.com/gielda/art45457261-wyprzedaz-spolek-z-sektora-ai")
-        self.assertEqual(first["title"], "Wyprzedaz spolek z sektora AI zatrziesla rynkami")
-        self.assertEqual(first["publishedDate"], datetime(2026, 11, 6, 17, 43))
-        self.assertEqual(first["content"], "Potzna przecena w USA i Azji napedzila strachu inwestorom.")
+        first = results[0]
+        self.assertEqual(
+            first["url"],
+            "https://www.parkiet.com/surowce-i-paliwa/art45541441-mniej-ropy",
+        )
+        self.assertEqual(first["title"], "Mniej ropy i gazu z Orlenu. Koncern liczy na akwizycje")
+        self.assertEqual(first["content"], "W tym roku płocka spółka planuje do 16 odwiertów.")
+        self.assertEqual(
+            first["publishedDate"],
+            datetime(2026, 11, 26, 5, 13, tzinfo=timezone(timedelta(hours=1))),
+        )
+
+    def test_a_row_without_lead_or_date_is_kept(self):
+        second = t.cast(LegacyResult, list(self.engine.response(_resp(PAGE)))[1])
+        self.assertEqual(second["title"], "Indeksy w Warszawie nadal mają pod górkę")
+        self.assertEqual(second["content"], "")
+        self.assertIsNone(second["publishedDate"])
 
     def test_no_matches_is_zero_results(self):
-        self.assertEqual(len(self.engine.response(_resp({"html": " ", "isLoadMore": 0}))), 0)
+        self.assertEqual(len(self.engine.response(_resp(NO_MATCHES))), 0)
 
-    def test_the_shell_page_is_a_failure_not_an_empty_result(self):
-        # The non-ajax answer is HTML, not the ajax JSON; reporting it as
-        # "zero results" would hide a broken URL form.
+    def test_a_page_that_is_not_a_search_page_is_a_failure(self):
+        # A redirect to the home page or another redesign must not read as
+        # "zero results": that is how the 2026-11 layout change went unnoticed.
         with self.assertRaises(SearxEngineResponseException):
-            self.engine.response(_resp("<html><body><div class='loadMoreContainerAppend'></div></body></html>"))
+            self.engine.response(_resp("<html><body><ul class='news-list-page'></ul></body></html>"))
 
     def test_an_unexpected_status_is_a_response_exception(self):
         with self.assertRaises(SearxEngineResponseException):

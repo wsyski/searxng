@@ -109,7 +109,7 @@ sources, and the trap each one documents in its own module docstring is a
 | `placera` (`!pla`) | placera.se `/search?q=` | The path is `/search`, not `/sok` (404), and `/api/search` answers 200 with an empty object for every parameter name tried. The site ranks near-misses in — `granges` brings back press releases about *grants* — so the engine filters on whole words in the title and slug. No paging: `page`/`p`/`offset` all return the same 100-row page. |
 | `biznesradar` (`!brz`) | biznesradar.pl `/wiadomosci/<SLUG>,<n>` | Tickers 301 to the canonical slug (`PKN` → `ORLEN`) and the slug is **case-sensitive** (`orlen` 404s, `ORLEN` serves 20 rows). `?page=` is silently ignored: page 2 exists only as `<SLUG>,2`, the href of the site's own "następna" link. Unknown symbols answer **404** = zero results. |
 | `bankier` (`!bnk`) | bankier.pl `/wyszukiwarka?qt=` | The parameter is `qt`, **not `q`** — `?q=`/`?kw=` answer 200 with one identical no-results page for every term. `qt` is full text (19,098 hits for `KGHM`), not ticker-only. |
-| `parkiet` (`!prt`) | parkiet.com `/szukaj/<terms>?ajax=1&page=<n>` | The visible page ships an **empty** result container — the rows come from the same URL with `?ajax=1`, which answers JSON `{html, isLoadMore}`. The term must live in the path: plain `/szukaj?q=...` 301s to `/`. |
+| `parkiet` (`!prt`) | parkiet.com `/szukaj/<terms>?page=<n>` | Rows are server-rendered `li.news-item` in `ul.news-list-page`; the term must live in the path (plain `/szukaj?q=...` 301s to `/`). Redesigned after 2026-11-08: the old `?ajax=1` JSON endpoint now returns the HTML page. A page without the `search_results` marker raises instead of reading as zero rows. |
 | `gpw` (`!gpw`) | gpw.pl `POST /ajaxindex.php` (the `/komunikaty` ESPI/EBI filter form) | The WAF **resets the connection for any UA containing "Mozilla"** and serves script UAs — the opposite of most sites. The body must be the raw repeated-keys form encoding: curl_cffi's own array encoding of the checkbox fields is answered 200 + a "Request Rejected" page. No match is a whitespace-only fragment; paging is `offset += 15`. |
 
 These nine, and `stooq` and `rdf` below, are in **both `finance` and a
@@ -138,6 +138,15 @@ registry (KRS): a query is a KRS number and the rows are that entity's filed
 reports, not articles; a non-JS client can be answered an Incapsula
 interstitial, which the engine reports as a captcha state rather than as
 zero results.
+
+**Status 2026-11-26** (`-c 'finance poland'`, `q=orlen`, 65 rows): `parkiet`
+was crashing on every query after a site redesign and has been rewritten;
+`rdf` is suspended on an Incapsula CAPTCHA and `stooq` times out because
+stooq.com itself is unreachable from this host. Both are site-side. Read
+`.unresponsive_engines` before trusting a short answer, but an empty list is
+not a clean bill: only `parkiet`, `gpw`, `stooq` and `rdf` raise on a page they
+do not recognise. `sii`, `dna rynkow`, `biznesradar`, `bankier` and `placera`
+raise only on a bad status, so a redesign served as 200 would read as zero rows.
 
 One engine mount is not fork-local: `github.py` is an **upstream** engine
 patched here to read the GitHub token from the environment. Without that mount
