@@ -7,6 +7,10 @@ code is unmodified in intent; what follows is the delta.
 
 `container/` and `postman/` are fork-local and have no upstream equivalent.
 
+Merging upstream updates this source checkout, not the running container. The
+image pin in `container/.env` is authoritative; move it and run
+`bin/deploy-docker.sh --apply` to deploy a newer upstream image.
+
 - The instance is deployed with docker compose from `container/docker-compose.yml`
   plus `container/docker-compose.override.yml`. Keeping our settings in the
   *override* file (rather than editing the base file) means upstream changes to
@@ -45,7 +49,7 @@ Firecrawl searches through this instance.
 - **Pinning an engine this instance does not have runs the default search.**
   `engines=mojeek news` returned 96 rows from `mwmbl`, `duckduckgo web` and
   `sii` when it was measured on 2026-10-15; `sii` is finance-only since
-  2026-10-24, so a repeat would be short those rows. That is upstream behaviour
+  2026-10-24, so a repeat would be short those rows. That is upstream behaviour.
   **The response says so since 2026-10-30:** `unknown_engines`, alongside
   `unresponsive_engines`, in `GET /search?format=json`. The fallback behaviour is
   unchanged — the default search still runs — but it is no longer silent. The

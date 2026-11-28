@@ -35,7 +35,7 @@ import { getElement } from "../util/getElement.ts";
  *
  * @example
  * "(3 + 5) / 2" = "4"
- * "e ^ 2 + pi" = "10.530648752520442"
+ * "e ^ 2 + pi" = "10.5306487525204"
  * "gcd(48, 18) + lcm(4, 5)" = "26"
  *
  * @remarks

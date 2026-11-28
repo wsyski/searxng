@@ -1,6 +1,6 @@
 ---
 name: searxng
-description: Query the host's SearXNG metasearch instance directly over its JSON API — web, news, science papers, packages and code repos — and diagnose which upstream engines are failing. Search results only; for page content use firecrawl.
+description: Query the host's SearXNG metasearch instance directly over its JSON API — web, news, finance, science papers, packages and code repos — and diagnose which upstream engines are failing. Search results only; for page content use firecrawl.
 disable-model-invocation: true
 metadata:
   hermes:
@@ -70,13 +70,14 @@ It is the single most consequential thing on this page.
 `Suspended: …` means the engine asked too fast, **not** that the site blocks this host —
 opposite diagnoses, and `references/categories.md` has the table.
 
-`sxq` writes three further diagnostics to **stderr**, including under `--json`, so stdout stays a
+`sxq` writes four further diagnostics to **stderr**, including under `--json`, so stdout stays a
 clean document and `sxq … --json | jq` keeps working: one when a pin was ignored, one when a
-`--time-range` came back empty with nothing failing, one when an engine reported something about
-its own response (today only `sii`'s drop count). All three are described below. Do not silence
-stderr on a pinned or ranged query — it is the only place any of those failures is visible.
+category was ignored, one when a `--time-range` came back empty with nothing failing, and one when
+an engine reported something about its own response (today `sii`, `aktienyheterna` and `placera`
+drop counts). All four are described below. Do not silence stderr on a pinned, categorized or
+ranged query — it is the only place any of those failures is visible.
 
-## Four behaviours that mislead
+## Behaviours that mislead
 
 - **`--time-range` with `-c news` runs exactly one engine.** Only `bing news` has
   `time_range_support`; the other three are dropped when a range is set, so a range narrows the
