@@ -10,7 +10,9 @@ their own domain and the site's own linking to ``/a/<id>,<slug>``::
 
 It is also a ticker lookup: ``/wiadomosci/PKN`` answers **301** to the
 canonical ``/wiadomosci/ORLEN``, so a ticker query arrives at the company page
-through the redirect the network layer follows. An unknown symbol answers
+through that redirect. SearXNG follows none unless the engine sets
+``allow_redirects`` (default False), so ``request`` does; without it every ticker
+query failed with "unexpected status 301" (fixed 2026-12-01). An unknown symbol answers
 **404**, which this engine reports as zero results, not as a failure.
 
 .. attention::
@@ -71,6 +73,7 @@ def request(query, params):
     # 404 is the unknown-symbol answer (verified: ZZQXV); every other non-200
     # is diagnosed in response().
     params["raise_for_httperror"] = False
+    params["allow_redirects"] = True
     return params
 
 

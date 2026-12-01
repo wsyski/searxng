@@ -97,6 +97,14 @@ class BiznesradarEngineTests(SearxTestCase):
         # The site's own pagination is path-only: `?page=` is ignored.
         self.assertTrue(_url(params).endswith("/wiadomosci/KGH,2"))
 
+    def test_request_follows_the_ticker_redirect(self):
+        # /wiadomosci/PKN 301s to /wiadomosci/ORLEN (DCR -> DECORA, BRS -> BORYSZEW,
+        # 2026-12-01); SearXNG follows no redirect unless the engine asks, and the
+        # bare 301 surfaced as "unexpected status 301" for every ticker query.
+        params = _params()
+        self.engine.request("PKN", params)
+        self.assertIs(params.get("allow_redirects"), True)
+
     def test_paging_is_enabled(self):
         self.assertTrue(self.engine.paging)
 
