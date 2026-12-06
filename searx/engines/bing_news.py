@@ -22,6 +22,7 @@ from urllib.parse import urlencode
 from searx.enginelib.traits import EngineTraits
 from searx.engines.bing import get_locale_params
 from searx.utils import eval_xpath, eval_xpath_getindex, eval_xpath_list, extract_text
+from lxml.etree import ParserError
 
 # about
 about = {
@@ -159,7 +160,14 @@ def response(resp):
 
     results = []
 
-    dom = resp.html()
+    # Bing answers a query with no news with an empty body; lxml raises
+    # "Document is empty", which is zero results, not a parsing error.
+    try:
+        dom = resp.html()
+    except ParserError:
+        if not resp.text.strip():
+            return results
+        raise
 
     for newsitem in eval_xpath_list(dom, '//div[contains(@class, "newsitem")]'):
         link = eval_xpath_getindex(newsitem, './/a[@class="title"]', 0, None)

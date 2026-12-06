@@ -12,7 +12,8 @@ It is also a ticker lookup: ``/wiadomosci/PKN`` answers **301** to the
 canonical ``/wiadomosci/ORLEN``, so a ticker query arrives at the company page
 through that redirect. SearXNG follows none unless the engine sets
 ``allow_redirects`` (default False), so ``request`` does; without it every ticker
-query failed with "unexpected status 301" (fixed 2026-12-01). An unknown symbol answers
+query failed with "unexpected status 301". ``soft_max_redirects = 1`` keeps that one
+hop out of the engine's error stats. An unknown symbol answers
 **404**, which this engine reports as zero results, not as a failure.
 
 .. attention::
@@ -74,6 +75,8 @@ def request(query, params):
     # is diagnosed in response().
     params["raise_for_httperror"] = False
     params["allow_redirects"] = True
+    # The one ticker -> slug 301 is expected, not an engine error.
+    params["soft_max_redirects"] = 1
     return params
 
 

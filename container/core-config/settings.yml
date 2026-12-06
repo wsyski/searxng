@@ -299,11 +299,10 @@ engines:
   #   time_range=week             ->  7 rows, all bing news
   #   time_range=month            ->  8 rows, all bing news
   #   engines=bing news, no range ->  9 rows, no unresponsive engine
-  # bing news is healthy with enable_http3: false below. A reading taken
-  # 2026-10-24 recorded ZERO rows and a bing news parsing error (empty response
-  # body) and was carried in skills/searxng/references/categories.md; it does NOT
-  # reproduce and that document has been corrected. Treat it as a transient
-  # upstream blip, not as the state of this instance.
+  # bing news is healthy with enable_http3: false below. Bing answers a query
+  # with no news with an EMPTY body (2026-12-06, q=xqzvbnm qwerty, language=pl,
+  # every attempt); searx/engines/bing_news.py returns no rows for it instead of
+  # the "parsing error" lxml would raise, so an empty answer reads as empty.
   #
   # Superseded figures, kept only so a reader does not compare them with the
   # above: 2026-10-15 recorded 10 unranged / 5 month / 3 week, and an earlier
@@ -325,6 +324,12 @@ engines:
   # flag off without patching an upstream engine file.
   - name: qwant news
     disabled: false
+  # duckduckgo news is off: DDG answers its vqd token request with HTTP 202 (a bot
+  # challenge) on every query, so the engine is 100% "access denied" (2026-12-06,
+  # /stats/errors) and every empty news answer reads as a failure. duckduckgo web
+  # does not need the token and answers.
+  - name: duckduckgo news
+    disabled: true
   - name: bing news
     disabled: false
     enable_http3: false

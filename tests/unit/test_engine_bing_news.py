@@ -10,8 +10,10 @@ de, nb, da, fr). A label that is not a date must give None, never a guess.
 
 from datetime import datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 from lxml import html
+from lxml.etree import ParserError
 
 from searx.engines import bing_news
 from tests import SearxTestCase
@@ -74,3 +76,13 @@ class TestPublishedDate(SearxTestCase):
         self.assertEqual(first["publishedDate"], datetime(2026, 10, 29))
         self.assertEqual(first["metadata"], "29.10.2026 | Bankier.pl")
         self.assertNotIn("publishedDate", second)
+
+
+class TestEmptyBody(SearxTestCase):
+
+    def test_an_empty_body_is_zero_results_not_a_parsing_error(self):
+        # Bing answers a query with no news with an empty body (2026-12-06,
+        # q=xqzvbnm qwerty, every attempt); lxml raised "Document is empty".
+        resp = Mock(text="  \n")
+        resp.html.side_effect = ParserError("Document is empty")
+        self.assertEqual(list(bing_news.response(resp)), [])

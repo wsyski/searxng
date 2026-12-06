@@ -105,6 +105,13 @@ class BiznesradarEngineTests(SearxTestCase):
         self.engine.request("PKN", params)
         self.assertIs(params.get("allow_redirects"), True)
 
+    def test_the_ticker_redirect_is_not_counted_as_an_error(self):
+        # SearXNG records every redirect past soft_max_redirects (default 0) as
+        # an engine error: "1 redirects, maximum: 0" on each ticker query.
+        params = _params()
+        self.engine.request("PKN", params)
+        self.assertEqual(params.get("soft_max_redirects"), 1)
+
     def test_paging_is_enabled(self):
         self.assertTrue(self.engine.paging)
 
