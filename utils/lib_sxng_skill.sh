@@ -21,8 +21,9 @@
 #   make skill.check   fail if the two trees differ (skips if the hub is absent)
 #   make skill.test    run the skill's own stdlib unittest suite
 
-# The logic lives in bin/deploy-skills.sh, byte-identical to the copy in
-# /opt/playground/firecrawl; these targets only delegate to it. It mirrors every
+# The logic lives in bin/deploy-skills.sh, byte-identical to the copies in
+# /opt/playground/firecrawl and /opt/playground/last30days-skill; these targets only
+# delegate to it. It mirrors every
 # skills/<name>/ that holds a SKILL.md, and SKILL_HUB still overrides the hub.
 # Run it directly with no flag to preview: the plan and the drift, nothing written.
 
