@@ -206,11 +206,13 @@ against production default settings. Always pass `tests.unit....`.
   Adding a new top-level Python package means editing `utils/lib_sxng_test.sh`
   — it is not picked up automatically. `.pylintrc` sets
   `extension-pkg-whitelist=lxml.etree`, `jobs=0`, `max-line-length=120`.
-- **`black` config lives in `manage` (`BLACK_OPTIONS`), not `pyproject.toml`:**
-  `--target-version py311 --line-length 120 --skip-string-normalization`.
-  `BLACK_TARGETS` covers `searx`, `searxng_extra`, `tests`, excluding
-  `searx/static` and `searx/languages.py`, and `--include 'searxng.msg|\.pyi?$'`
-  so `searx/searxng.msg` (the translation catalogue) is black-formatted too.
+- **`black` config lives in `black.toml`, not `pyproject.toml`:** `manage` passes
+  `--config ./black.toml` and runs black over the repo root. The config sets
+  `target-version py311`, `line-length 120` and `skip-string-normalization`; its
+  `include` pattern covers `searx`, `searxng_extra` and `tests` and matches
+  `searxng.msg` and `.py`/`.pyi` files, so `searx/searxng.msg` (the translation
+  catalogue) is black-formatted too, with `extend-exclude` dropping
+  `searx/static` and `searx/languages.py`.
 - `test.rst` runs `rst2html --halt error` over `README.rst` only
   (`RST_FILES` in `manage`).
 - `make test.robot` needs geckodriver (`GECKODRIVER_VERSION=v0.37.1`,
