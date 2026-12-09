@@ -63,10 +63,12 @@ outgoing:
   pool_connections: 20
   pool_maxsize: 10
 
-# Engines probed from this egress IP on 2026-10-10 (q=..., engines=<one>):
-# answering: yahoo, "duckduckgo web", mwmbl. Blocked: duckduckgo (CAPTCHA), brave and
-# google cse (429, 180 s suspensions that slow every query), google ("access denied"),
-# qwant (CAPTCHA), bing (connection error), yep. Re-probe before re-enabling one:
+# Engines probed from this egress IP on 2026-12-09 (q=CD Projekt, language=pl,
+# engines=<one>): answering: yahoo, "duckduckgo web", mwmbl. Blocked: duckduckgo
+# (10/10 rows on six queries, then CAPTCHA), brave (shares network: brave with
+# brave.news, which spends the rate budget; see the news block),
+# google ("access denied"), qwant ("access denied"), bing (0 rows, no error), yep
+# (HTTP error). Re-probe before re-enabling one:
 # 2026-12-06: the DDG engines answer because they send the SearXNG User-Agent.
 # DDG challenges the browser UA string of the curl_cffi impersonation profile
 # with HTTP 202 on this egress (measured 2026-12-06 from inside the container:
@@ -92,22 +94,16 @@ engines:
     disabled: true
   - name: mojeek news
     disabled: true
-  # Startpage (Google-powered proxy: web + news). The Anubis proof-of-work
-  # challenge lands on the search POST from this egress even when the homepage
-  # is not challenged (measured 2026-12-06: 4/4 searches challenged, 0/4
-  # homepages); the engine solves it in response() and retries with the
-  # spchal-auth cookie (difficulty 4, solve measured 0.12 s; auth cached 240 s,
-  # sc code 1 h). Upstream marks these engines `inactive` ("requires a lot of
-  # CPU"); the measurement does not support that, so they are activated here.
-  # Startpage throttles bursts with a 302 to blocked-rate-limit.html; the
-  # engine raises "too many requests" for it, which suspends it for
-  # search.suspended_times.SearxEngineTooManyRequests (measured 2026-12-09).
+  # Startpage (Google-powered proxy: web + news) is off: from this egress every
+  # search past the Anubis proof-of-work answers the CAPTCHA page the engine
+  # raises at searx/engines/startpage.py:247 (2026-12-09: every attempt of both
+  # engines CAPTCHA, each followed by a 1 h suspension). A suspended engine
+  # sits in .unresponsive_engines of every general/news answer, which turns a
+  # genuinely empty answer into an error for the trader's web_news.py.
   - name: startpage
-    inactive: false
-    disabled: false
+    disabled: true
   - name: startpage news
-    inactive: false
-    disabled: false
+    disabled: true
   - name: duckduckgo
     disabled: true
   # Social media: mastodon users returns account profiles, not posts, and
@@ -264,13 +260,13 @@ engines:
   # RDF Przegladarka (rdf-przegladarka.ms.gov.pl) - Ministry of Justice
   # financial-documents registry for KRS entities; Angular SPA, results via
   # POST services/rdf/.../dokumenty/wyszukiwanie with an AES-encrypted nrKRS.
-  # Incapsula answers non-JS clients with an interstitial, so the engine can
-  # report a captcha state; a browser passes the gate for free.
+  # Off: the site answers this egress with HTTP 403 from Incapsula
+  # (2026-12-09), so the engine has no rows to give.
   - name: rdf
     engine: rdf
     shortcut: rdf
     categories: [finance, finance poland]
-    disabled: false
+    disabled: true
   # --- Swedish subset (`finance` + `finance sweden`) ---------------------------
   # Added 2026-10-30 for the two Avanza books (23 and 17 Swedish names), which
   # had 23 RSS feeds and no way to ask "has anyone written about Gränges".
@@ -321,30 +317,29 @@ engines:
     categories: [finance, finance sweden]
     shortcut: pla
     disabled: false
-  # News: duckduckgo news, wikinews (default on), qwant news and bing news answer.
-  # None of the first three supports time_range, and SearXNG drops an engine that
-  # does not when a range is set - so `-c news` + `time_range` ran ZERO engines and
+  # News: duckduckgo news, wikinews (default on), qwant news, bing news, yahoo
+  # news and brave.news answer. Only bing news supports time_range, and SearXNG
+  # drops an engine that does not when a range is set - so `-c news` + `time_range` ran ZERO engines and
   # returned an empty, error-free response. bing news supports it.
   #
-  # CURRENT MEASUREMENT, 2026-10-30, q=kghm, this is the one to trust:
-  #   categories=news, no range   -> 34 rows (duckduckgo news 27, bing news 9,
-  #                                  wikinews 5; qwant news: access denied)
-  #   time_range=day              ->  4 rows, all bing news
-  #   time_range=week             ->  7 rows, all bing news
-  #   time_range=month            ->  8 rows, all bing news
-  #   engines=bing news, no range ->  9 rows, no unresponsive engine
+  # Measured 2026-12-09, q="CD Projekt", language=pl:
+  #   categories=news, no range   -> 86 rows (brave.news 50, duckduckgo news 27,
+  #                                  yahoo news 10, bing news 9, wikinews 5;
+  #                                  qwant news skips pl, see below)
+  #   time_range=week             -> 10 rows, all bing news
   # bing news is healthy with enable_http3: false below. Bing answers a query
   # with no news with an EMPTY body (2026-12-06, q=xqzvbnm qwerty, language=pl,
   # every attempt); searx/engines/bing_news.py returns no rows for it instead of
   # the "parsing error" lxml would raise, so an empty answer reads as empty.
   #
-  # Superseded figures, kept only so a reader does not compare them with the
-  # above: 2026-10-15 recorded 10 unranged / 5 month / 3 week, and an earlier
-  # probe that same day 8 at month while bing news was still failing on HTTP/3.
-  #
-  # google news ("access denied"), reuters (HTTP error, still on 2026-10-15) and
-  # brave.news (crash) stay off. yahoo news is `inactive` upstream; startpage
-  # news is activated and mojeek news is off in the engines block above.
+  # google news ("access denied") and reuters (HTTP error) stay off (2026-12-09);
+  # startpage news and mojeek news are off in the engines block above.
+  # yahoo news is `inactive` upstream and answers here: dated rows, English
+  # sources whatever the language (q="CD Projekt" language=pl: 10 rows, 2026-12-09).
+  # brave.news answers up to 50 rows in the query's language; a burst of 18
+  # quoted GPW names at ~4 s spacing got rows on the first 13, then 429 and a
+  # 180 s suspension (2026-12-09). While suspended it is skipped and listed in
+  # .unresponsive_engines, so it adds rows when it can.
   #
   # enable_http3: false is the "connection error" recorded on 2026-10-10, and it
   # was never bing being down. bing_news.py sets enable_http3 = True, which sends
@@ -375,7 +370,10 @@ engines:
   - name: reuters
     disabled: true
   - name: brave.news
-    disabled: true
+    disabled: false
+  - name: yahoo news
+    inactive: false
+    disabled: false
   # Three engines fail from this egress and are DELIBERATELY left enabled
   # (probed 2026-10-30, one pinned query each):
   #   wttr.in   - "parsing error"           (categories: weather, other)

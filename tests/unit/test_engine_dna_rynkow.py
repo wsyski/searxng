@@ -61,14 +61,15 @@ def _url(params: OnlineParamTypes) -> str:
     return params.get("url") or ""
 
 
-# A real result card: name + ticker in the <h3>, the update line, two badges.
+# A real result card: name + ticker in the bold title span, the update line, two badges.
 CARD = (
     '<a href="/spolki/alibaba/" class="flex flex-col gap-3 flex-1 min-w-0 sm:gap-1.5">'
     '<div><img src="/media/alibaba.webp" alt="Alibaba logo"></div>'
-    '<h3 class="font-bold text-highlighted truncate">Alibaba Group '
-    '<span class="font-normal text-dimmed">(BABA)</span></h3>'
+    '<div class="flex flex-col gap-0.5 min-w-0">'
+    '<span class="font-bold text-highlighted truncate">Alibaba Group '
+    '<span class="font-normal text-dimmed">(BABA)</span></span>'
     '<p class="flex items-center gap-1.5 text-xs text-dimmed">'
-    '<span class="iconify i-dna:calendar"></span> Aktualizacja: 25 cze 2026</p>'
+    '<span class="iconify i-dna:calendar"></span> Aktualizacja: 25 cze 2026</p></div>'
     '<span data-slot="base" class="font-medium"><span data-slot="label" '
     'class="truncate leading-4">NYSE</span></span>'
     '<span data-slot="base" class="font-medium"><span data-slot="label" '
@@ -80,7 +81,7 @@ CARD = (
 # parser must not assume the date is there.
 CARD_NO_DATE = (
     '<a href="/spolki/kghm/" class="flex flex-col gap-3 flex-1 min-w-0 sm:gap-1.5">'
-    '<h3 class="font-bold">KGHM <span class="font-normal">(KGH)</span></h3>'
+    '<span class="font-bold text-highlighted truncate">KGHM <span class="font-normal">(KGH)</span></span>'
     '<span data-slot="label" class="truncate leading-4">GPW</span>'
     '<span data-slot="label" class="truncate leading-4">PLN</span>'
     "</a>"
@@ -191,6 +192,11 @@ class DnaRynkowEngineTests(SearxTestCase):
         self.assertEqual(len(results), 1)
         self.assertIsNone(_first(results).publishedDate)
         self.assertIn("KGHM", _first(results).title)
+
+    def test_a_title_without_a_ticker_stops_at_its_own_span(self):
+        card = CARD_NO_DATE.replace(' <span class="font-normal">(KGH)</span>', "")
+        results = self.engine.response(_resp(card))
+        self.assertEqual(_first(results).title, "KGHM")
 
     def test_venue_and_currency_are_carried(self):
         results = self.engine.response(_resp(CARD))

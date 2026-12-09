@@ -68,7 +68,7 @@ paging = True
 
 base_url = "https://dnarynkow.pl"
 
-# One result card: a link to the stock page carrying the name + ticker heading,
+# One result card: a link to the stock page carrying the name + ticker title,
 # the "Aktualizacja:" line, and the exchange/currency badges. Matched with
 # finditer, not findall: the pattern has a capture group, and findall returns
 # the GROUP rather than the whole match, so every card arrived as a bare
@@ -77,7 +77,14 @@ _ITEM_RE = re.compile(
     r'<a href="(?P<url>/spolki/[a-z0-9-]+/)"[^>]*class="flex flex-col gap-3 flex-1.*?</a>',
     re.S,
 )
-_H3_RE = re.compile(r"<h3[^>]*>(.*?)</h3>", re.S)
+# The title is a bold <span>, not a heading, with the ticker in one nested span:
+# `<span class="font-bold text-highlighted truncate">Alibaba Group <span ...>(BABA)</span></span>`.
+# The group admits text and at most nested plain spans, so a title without a
+# ticker still ends at its own closing tag instead of running into the badges.
+_TITLE_RE = re.compile(
+    r'<span class="font-bold text-highlighted[^"]*">((?:[^<]|<span[^>]*>[^<]*</span>)*)</span>',
+    re.S,
+)
 _UPDATED_RE = re.compile(r"Aktualizacja:\s*(\d{1,2})\s+(\w{3})\s+(\d{4})")
 _BADGE_RE = re.compile(r'<span data-slot="label"[^>]*>([^<]+)</span>')
 
@@ -146,16 +153,16 @@ def response(resp) -> EngineResults:
 
 
 def _title(card):
-    """The <h3>, flattened.
+    """The bold title span, flattened.
 
     This is also where the ticker comes from: the heading nests it in a span —
-    `<h3>Alibaba Group <span>(BABA)</span></h3>` — so `html_to_text` leaves
+    `<span class="font-bold ...">Alibaba Group <span>(BABA)</span></span>` — so `html_to_text` leaves
     "Alibaba Group (BABA)" and the result title carries both. There was a
     separate `_ticker()` that pulled the code out with its own regex; nothing
     called it, so it was a second parse of a field already in the title. It is
     gone rather than kept as a helper nothing reaches.
     """
-    m = _H3_RE.search(card)
+    m = _TITLE_RE.search(card)
     if not m:
         return ""
     return re.sub(r"\s+", " ", html_to_text(m.group(1))).strip()
