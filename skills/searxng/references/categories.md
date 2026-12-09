@@ -293,26 +293,22 @@ them), `searx/search/models.py` (`SearchQuery.unknown_engines`, `.unknown_catego
 Measurements; `SKILL.md` carries the behaviour guidance.
 
 SearXNG **drops** every engine whose `time_range_support` is False when a range is set. In `news`
-that is `duckduckgo news`, `qwant news` and `wikinews`; only `bing news` remains.
+that is `duckduckgo news`, `qwant news` and `wikinews`; `bing news` and `startpage news` remain.
+`mojeek news` is disabled (403 / suspended). `qwant news` does not run for `sv`, `pl`, `da` or `fi`
+queries: it has no region for them and served English US stories.
 
-**Re-measured 2026-10-30, q=kghm — this supersedes the 2026-10-24 reading below:**
+**Measured 2026-12-09, q=kghm:**
 
 | probe | rows | engines | unresponsive |
 |---|---|---|---|
-| `-c news` (no range) | 34 | `duckduckgo news` 27, `bing news` 9, `wikinews` 5 | `qwant news`: access denied |
-| `-c news --time-range day` | 4 | `bing news` 4 | `qwant news` suspended |
-| `-c news --time-range week` | 7 | `bing news` 7 | `qwant news` suspended |
-| `-c news --time-range month` | 8 | `bing news` 8 | `qwant news` suspended |
-| `-e "bing news"` (no range) | 9 | `bing news` 9 | — |
+| `-c news` (no range) | 48 | `duckduckgo news` 28, `bing news` 10, `qwant news` 10, `wikinews` 5 | `startpage news`: suspended, CAPTCHA |
+| `-c news --time-range week` | 9 | `bing news` 9 | `startpage news`: suspended, CAPTCHA |
+| `-c news --time-range month` | 10 | `bing news` 10 | `startpage news`: suspended, CAPTCHA |
 
-`bing news` is **healthy**, and `-c news --time-range` runs it and returns rows.
-
-The 2026-10-24 reading recorded here — *zero* rows at `day` and `week`, with `bing news`
-answering a parsing error on an empty response body — **does not reproduce**. It contradicted the
-2026-10-15 note in `container/core-config/settings.yml` (10 unranged / 5 month / 3 week), and the
-2026-10-30 set agrees with that note in kind. Read the 10-24 figure as a transient upstream blip,
-not as the state of this instance; it is kept named here only so nobody re-derives it from an old
-copy of this file.
+When `startpage news` is not suspended it supplies most dated rows (2026-12-09, q="Alibaba stock",
+`-c news --time-range month`: 31 rows, `startpage news` 21, `bing news` 10). Startpage answers a burst
+with a redirect to its rate-limit page; the engine reports that as too many requests, so the engine is
+suspended for 180 s rather than logging a parsing error.
 
 The portfolio's Firecrawl news sweeps still omit `tbs`. That is a decision on the portfolio side
 and is not changed by this measurement — but the reason given for it no longer holds.

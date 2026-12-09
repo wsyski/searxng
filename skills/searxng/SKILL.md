@@ -79,13 +79,13 @@ ranged query — it is the only place any of those failures is visible.
 
 ## Behaviours that mislead
 
-- **`--time-range` with `-c news` runs exactly one engine.** Only `bing news` has
-  `time_range_support`; the other three are dropped when a range is set, so a range narrows the
-  category to a single source. Re-measured 2026-10-30, q=kghm: 4 rows at `day`, 7 at `week`, 8 at
-  `month`, all `bing news`, against 34 rows unranged from three engines. It **works** — an earlier
-  2026-10-24 reading of zero rows and a `bing news` parsing error does not reproduce. The cost is
-  breadth, not correctness: a ranged `-c news` is `bing news` alone, so take a window and filter on
-  `publishedDate` when you want all four sources.
+- **`--time-range` with `-c news` runs at most two engines.** Only `bing news` and `startpage news`
+  have `time_range_support`; `duckduckgo news`, `qwant news` and `wikinews` are dropped when a range is
+  set. `startpage news` is often suspended (rate-limit redirect or CAPTCHA), and then a ranged
+  `-c news` is `bing news` alone. Measured 2026-12-09, q=kghm: 48 rows unranged from four engines,
+  10 at `month` and 9 at `week`, all `bing news`, with `startpage news` suspended by a CAPTCHA. The
+  cost is breadth, not correctness: take a window and filter on `publishedDate` when you want every
+  source.
 - **A hit does not mean the company is in the title.** Książak reads the WordPress REST API,
   whose `search` matches body text, so `orlen` returns a note about another company.
 - **A `sii` hit carries every query term.** sii.org.pl ORs the terms, so `zzqxv term` returns the
