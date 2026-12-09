@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from urllib.parse import quote_plus
 
 from searx.result_types import EngineResults, MainResult, Image, Video
-from searx.utils import html_to_text, extr
+from searx.utils import html_to_text, extr, searxng_useragent
 from searx.network import get  # see https://github.com/searxng/searxng/issues/762
 
 from searx.engines.duckduckgo import fetch_traits  # pylint: disable=unused-import
@@ -62,7 +62,7 @@ def fetch_vqd(
     resp = get(
         url=f"https://duckduckgo.com/?q={quote_plus(query)}&iar=images&t=h_",
         headers=params["headers"],
-        impersonate=params["impersonate"],
+        impersonate=params.get("impersonate"),
         timeout=2,
     )
 
@@ -96,6 +96,13 @@ def request(query: str, params: "OnlineParams") -> None:
 
     params["impersonate"] = "firefox"
     headers = params["headers"]
+    # DDG answers the User-Agent of the curl_cffi impersonation profile (a
+    # browser UA string) with its HTTP 202 bot challenge on this egress, and
+    # the SearXNG UA with the real page: measured 2026-12-06, profile UA 6/6
+    # challenged, SearXNG UA 6/6 answered, same IP and TLS fingerprint. The
+    # UA rides on every request this engine makes (the vqd token fetch below
+    # and the .js endpoints, which the processor sends with these headers).
+    headers["User-Agent"] = searxng_useragent()
     vqd = get_vqd(query=query, params=params) or fetch_vqd(query=query, params=params)
 
     headers["Accept"] = "*/*"

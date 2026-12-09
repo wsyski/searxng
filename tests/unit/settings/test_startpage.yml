@@ -1,0 +1,27 @@
+# This SearXNG setup is used in unit tests
+
+use_default_settings:
+
+  engines:
+    # remove all engines
+    keep_only: []
+
+categories_as_tabs:
+  general:
+  news:
+
+engines:
+
+  - name: startpage
+    engine: startpage
+    startpage_categ: web
+    categories: ["general"]
+    shortcut: "sp"
+    disabled: false
+
+  - name: startpage news
+    engine: startpage
+    startpage_categ: news
+    categories: ["news"]
+    shortcut: "spn"
+    disabled: false

@@ -125,7 +125,14 @@ def request(query: str, params: "OnlineParams") -> None:
         return
 
     results_per_page = 50 if qwant_categ == "images" else 10
-    q_locale = traits.get_region(params["searxng_locale"], default="en_US")
+    q_locale = traits.get_region(params["searxng_locale"], default=None)
+    if q_locale is None:
+        # Fork-local change: Qwant News has no region for many locales (sv, pl,
+        # da, ...) and the en_US fallback answers English news unrelated to
+        # the query, so such a locale is not requested.
+        if qwant_categ == "news" and params["searxng_locale"] not in ("all", "auto"):
+            return
+        q_locale = "en_US"
     args = {
         "t": qwant_categ,
         "q": query,

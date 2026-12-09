@@ -1,0 +1,19 @@
+# This SearXNG setup is used in unit tests
+
+use_default_settings:
+
+  engines:
+    # remove all engines
+    keep_only: []
+
+categories_as_tabs:
+  news:
+
+engines:
+
+  - name: qwant news
+    engine: qwant
+    qwant_categ: news
+    categories: ["news"]
+    shortcut: "qwn"
+    disabled: false

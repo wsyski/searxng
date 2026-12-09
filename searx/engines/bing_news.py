@@ -19,10 +19,11 @@ import re
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
+from lxml.etree import ParserError
+
 from searx.enginelib.traits import EngineTraits
 from searx.engines.bing import get_locale_params
 from searx.utils import eval_xpath, eval_xpath_getindex, eval_xpath_list, extract_text
-from lxml.etree import ParserError
 
 # about
 about = {

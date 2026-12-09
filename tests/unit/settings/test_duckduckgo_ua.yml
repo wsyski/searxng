@@ -1,0 +1,28 @@
+# This SearXNG setup is used in unit tests
+
+use_default_settings:
+
+  engines:
+    # remove all engines
+    keep_only: []
+
+categories_as_tabs:
+  general:
+  news:
+  images:
+  videos:
+
+engines:
+
+  - name: duckduckgo web
+    engine: duckduckgo_web
+    categories: ["general"]
+    shortcut: "ddgw"
+    disabled: false
+
+  - name: duckduckgo news
+    engine: duckduckgo_extra
+    categories: ["news"]
+    ddg_category: news
+    shortcut: "ddn"
+    disabled: false

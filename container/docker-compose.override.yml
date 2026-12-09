@@ -65,6 +65,28 @@ services:
       # label ("Vor 2 Tagen", "29.10.2026"); see its module docstring. Identical
       # to the 2026.11.17-b99cf7496 image before the patch (checked 2026-11-19).
       - ../searx/engines/bing_news.py:/usr/local/searxng/searx/engines/bing_news.py:ro
+      # Upstream engines, patched fork-side: DDG answers the User-Agent of the
+      # curl_cffi impersonation profile (a browser UA string) with its HTTP 202
+      # bot challenge on this egress, and the SearXNG UA with the real page
+      # (measured 2026-12-06, 6/6 vs 6/6, same IP and TLS fingerprint); the
+      # engines stamp searxng_useragent() onto every request they make. Both
+      # files were byte-identical to the 2026.12.6-8db8dcca1 image before the
+      # patch (checked 2026-12-06) and rejoin the re-diff list below.
+      - ../searx/engines/duckduckgo_extra.py:/usr/local/searxng/searx/engines/duckduckgo_extra.py:ro
+      - ../searx/engines/duckduckgo_web.py:/usr/local/searxng/searx/engines/duckduckgo_web.py:ro
+      # Upstream engine, patched fork-side: Startpage embeds the SERP as
+      # React.createElement(UIStartpage.AppSerp<web|news>, {"render": ...});
+      # the upstream {{ / }}) end-marker pair does not match that bootstrap, so
+      # response() parses the props object with JSONDecoder.raw_decode instead
+      # (measured 2026-12-06: every startpage answer was a parsing error before
+      # the patch). Byte-identical to the 2026.12.6-8db8dcca1 image before the
+      # patch (checked 2026-12-06) and rejoins the re-diff list below.
+      - ../searx/engines/startpage.py:/usr/local/searxng/searx/engines/startpage.py:ro
+      # Upstream engine, patched fork-side: qwant news requests no locale it has
+      # no region for, instead of falling back to en_US news unrelated to the
+      # query. Byte-identical to the 2026.12.6-8db8dcca1 image before the patch
+      # (checked 2026-12-09) and rejoins the re-diff list below.
+      - ../searx/engines/qwant.py:/usr/local/searxng/searx/engines/qwant.py:ro
       # Core files, not engines. The JSON response gained two fields it could not
       # express before: `unknown_engines` (the `engines=` pins this instance does
       # not have - SearXNG drops them and runs the DEFAULT search, and until now
@@ -81,10 +103,14 @@ services:
       # in the JSON response only, which is what the consumers read.
       # Re-checked 2026-11-06 for the 2026.11.5-3e95f6cd2 pin: clean.
       # Re-checked 2026-11-26 for the 2026.11.23-a7163d091 pin: clean (also
-      # github.py and bing_news.py: image == upstream HEAD).
+      # github.py and bing_news.py: image == upstream HEAD). The two
+      # duckduckgo engines and startpage were checked against the
+      # 2026.12.6-8db8dcca1 pin on 2026-12-06: image == upstream HEAD before
+      # their fork hunks.
       # That diff now shows the fork hunks, so the rule going forward is: when
-      # SEARXNG_VERSION in ./.env moves, RE-RUN ALL THREE DIFFS and confirm each
-      # one differs from the new image ONLY by the fork hunks. Anything else is
+      # SEARXNG_VERSION in ./.env moves, RE-RUN ALL DIFFS (the three core files
+      # and every patched engine above) and confirm each one differs from the
+      # new image ONLY by the fork hunks. Anything else is
       # upstream drift being silently reverted by the mount.
       - ../searx/webadapter.py:/usr/local/searxng/searx/webadapter.py:ro
       - ../searx/webutils.py:/usr/local/searxng/searx/webutils.py:ro

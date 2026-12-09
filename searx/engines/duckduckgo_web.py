@@ -18,7 +18,7 @@ import re
 
 from urllib.parse import quote_plus, urljoin
 
-from searx.utils import html_to_text, extract_text, eval_xpath
+from searx.utils import html_to_text, extract_text, eval_xpath, searxng_useragent
 from searx.result_types import EngineResults
 from searx.enginelib import EngineCache
 from searx.network import get
@@ -118,7 +118,16 @@ def _solve_jsa(resp: "SXNG_Response") -> "SXNG_Response":
         for name in re.findall(r"jsa = (\w+)\(jsa\);", js):
             body = js_functions[name]
             mul = re.search(r"num \* (\d+)", body)
-            jsa = jsa * int(mul.group(1)) if mul else jsa + html_len[re.search(r"`([^`]+)`", body).group(1)]
+            if mul:
+                jsa = jsa * int(mul.group(1))
+            else:
+                # No backtick snippet means html_len lookup cannot happen; the
+                # AttributeError lands in the except below and the challenged
+                # response is returned as-is.
+                snippet = re.search(r"`([^`]+)`", body)
+                if snippet is None:
+                    raise AttributeError("jsa: no backtick snippet")
+                jsa = jsa + html_len[snippet.group(1)]
     except (KeyError, AttributeError):
         return resp
 
@@ -140,6 +149,14 @@ def request(query: str, params: "OnlineParams") -> None:
         return
 
     params["impersonate"] = impersonate
+
+    # DDG answers the User-Agent of the curl_cffi impersonation profile (a
+    # browser UA string) with its HTTP 202 bot challenge on this egress, and
+    # the SearXNG UA with the real page: measured 2026-12-06, profile UA 6/6
+    # challenged, SearXNG UA 6/6 answered, same IP and TLS fingerprint. The UA
+    # rides on every request this engine makes (the first-page fetch below and
+    # the d.js endpoints, which the processor sends with these headers).
+    params["headers"]["User-Agent"] = searxng_useragent()
 
     api_url = ""
     if params["pageno"] > 1:

@@ -92,8 +92,9 @@ import re
 import typing as t
 from collections import OrderedDict
 from datetime import datetime, timedelta
-from json import loads
+from json import JSONDecodeError, JSONDecoder
 from unicodedata import combining, normalize
+from urllib.parse import parse_qs, urlparse
 
 import babel.localedata
 import dateutil.parser
@@ -102,12 +103,15 @@ from searx.extended_types import SXNG_Response
 from searx.search.processors import OnlineParams
 from searx.enginelib import EngineCache
 from searx.enginelib.traits import EngineTraits
-from searx.exceptions import SearxEngineCaptchaException
+from searx.exceptions import (
+    SearxEngineAccessDeniedException,
+    SearxEngineCaptchaException,
+    SearxEngineTooManyRequestsException,
+)
 from searx.locales import region_tag
 from searx.network import get, post  # see https://github.com/searxng/searxng/issues/762
 from searx.utils import (
     eval_xpath,
-    extr,
     extract_text,
     gen_useragent,
     html_to_text,
@@ -255,15 +259,13 @@ def request(query, params):
 
     To avoid CAPTCHAs we need to send a well formed HTTP POST request with a
     cookie. We need to form a request that is identical to the request built by
-    Startpage's search form:
+    Startpage's search form, except for the cookie entries described below:
 
-    - in the cookie the **region** is selected
     - in the HTTP POST data the **language** is selected
 
     Additionally the arguments form Startpage's search form needs to be set in
     HTML POST data / compare ``<input>`` elements: :py:obj:`search_form_xpath`.
     """
-    engine_region = traits.get_region(params["searxng_locale"], "en_US")
     engine_language = traits.get_language(params["searxng_locale"], "english")
 
     params["headers"]["Origin"] = base_url
@@ -304,13 +306,14 @@ def request(query, params):
     cookie["num_of_results"] = "10"
     cookie["suggestions"] = "1"
     cookie["wt_unit"] = "celsius"
-
-    if engine_language:
-        cookie["language"] = engine_language
-        cookie["language_ui"] = engine_language
-
-    if engine_region:
-        cookie["search_results_region"] = engine_region
+    # Fork-local change: no `language`, `language_ui` or
+    # `search_results_region` entry in the preferences cookie. Startpage
+    # answers a search POST whose cookie carries any of those entries with a
+    # 302 redirect to cdn.startpage.com/sp/cdn/error-pages/blocked.html --
+    # measured 2026-12-06, each entry individually, for the curl default UA,
+    # the SearXNG UA and a browser UA alike. The language still reaches
+    # Startpage through the `language`/`lui` POST arguments above, which do
+    # not trigger the redirect.
 
     params["cookies"]["preferences"] = "N1N".join(["%sEEE%s" % x for x in cookie.items()])
     if auth := CACHE.get("SPCHAL_AUTH"):
@@ -391,6 +394,36 @@ def _get_news_result(result):
     }
 
 
+def _get_airfind_news_result(result):
+    # Startpage's news provider hands out a tracking redirect as ``clickUrl``
+    # (api.airfind.com/stats/adrequest/...) and carries the article URL in the
+    # ``redirectURL`` query parameter; decode it so results point at the
+    # article itself.  Airfind items date via ``publishTime`` (ISO 8601), not
+    # the epoch-millis ``date`` of the bing provider, and carry no description.
+    url = result.get("clickUrl", "")
+    redirect = parse_qs(urlparse(url).query).get("redirectURL", [""])
+    url = redirect[0] or url
+
+    publishedDate = None
+    if result.get("publishTime"):
+        try:
+            publishedDate = dateutil.parser.parse(result["publishTime"])
+        except (TypeError, ValueError):
+            pass
+
+    thumbnailUrl = None
+    if result.get("thumbnailUrl"):
+        thumbnailUrl = base_url + result["thumbnailUrl"]
+
+    return {
+        "url": url,
+        "title": remove_pua_from_str(html_to_text(result["title"])),
+        "content": remove_pua_from_str(html_to_text(result.get("description"))),
+        "publishedDate": publishedDate,
+        "thumbnail": thumbnailUrl,
+    }
+
+
 def _get_image_result(result) -> dict[str, t.Any] | None:
     url = result.get("altClickUrl")
     if not url:
@@ -425,6 +458,18 @@ def _get_image_result(result) -> dict[str, t.Any] | None:
     }
 
 
+def _raise_for_block_redirect(location: str):
+    if location.startswith("https://www.startpage.com/sp/captcha"):
+        raise SearxEngineCaptchaException()
+    # Fork-local change: Startpage answers a burst with a 302 to
+    # blocked-rate-limit.html (measured 2026-12-09); raising here suspends the
+    # engine instead of reporting a "parsing error" and retrying into the limit.
+    if location.startswith("https://cdn.startpage.com/sp/cdn/error-pages/blocked-rate-limit"):
+        raise SearxEngineTooManyRequestsException()
+    if location.startswith("https://cdn.startpage.com/sp/cdn/error-pages/blocked"):
+        raise SearxEngineAccessDeniedException()
+
+
 def response(resp):
     if 'id="anubis_challenge"' in resp.text:
         params = resp.search_params
@@ -439,12 +484,21 @@ def response(resp):
             raise SearxEngineCaptchaException()
 
     categ = startpage_categ.capitalize()
-    results_raw = "{" + extr(resp.text, f"React.createElement(UIStartpage.AppSerp{categ}, {{", "}})") + "}}"
 
-    if resp.headers.get("Location", "").startswith("https://www.startpage.com/sp/captcha"):
-        raise SearxEngineCaptchaException()
+    _raise_for_block_redirect(resp.headers.get("Location", ""))
 
-    results_json = loads(results_raw)
+    # Startpage embeds the SERP as a React bootstrap call whose second argument
+    # is the props object:  React.createElement(UIStartpage.AppSerpWeb, {"render": ...}).
+    # raw_decode() parses exactly that object and reports where it ends; an end
+    # marker cannot be used, because `})`-like sequences occur inside result
+    # snippets. A missing bootstrap raises JSONDecodeError, which the web layer
+    # reports as "parsing error".
+    text = resp.text or ""
+    marker = f"React.createElement(UIStartpage.AppSerp{categ}, "
+    idx = text.find(marker)
+    if idx < 0:
+        raise JSONDecodeError("startpage: AppSerp bootstrap not found", text, 0)
+    results_json, _ = JSONDecoder().raw_decode(text, idx + len(marker))
     results_obj = results_json.get("render", {}).get("presenter", {}).get("regions", {})
 
     results = []
@@ -454,6 +508,8 @@ def response(resp):
                 results.append(_get_web_result(item))
             elif results_categ["display_type"] == "news-bing":
                 results.append(_get_news_result(item))
+            elif results_categ["display_type"] == "news-airfind":
+                results.append(_get_airfind_news_result(item))
             elif "images" in results_categ["display_type"]:
                 item = _get_image_result(item)
                 if item:
@@ -494,7 +550,7 @@ def fetch_traits(engine_traits: EngineTraits):
         babel_region_tag = {"no_NO": "nb_NO"}.get(eng_tag, eng_tag)  # norway
 
         if "-" in babel_region_tag:  # pyright: ignore[reportOperatorIssue]
-            l, r = babel_region_tag.split("-")
+            l, r = babel_region_tag.split("-")  # pyright: ignore[reportOptionalMemberAccess]
             r = r.split("_")[-1]
             sxng_tag = region_tag(babel.Locale.parse(l + "_" + r, sep="_"))
 

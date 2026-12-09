@@ -67,9 +67,12 @@ outgoing:
 # answering: yahoo, "duckduckgo web", mwmbl. Blocked: duckduckgo (CAPTCHA), brave and
 # google cse (429, 180 s suspensions that slow every query), google ("access denied"),
 # qwant (CAPTCHA), bing (connection error), yep. Re-probe before re-enabling one:
-# 2026-11-26: "duckduckgo web" returns 0 rows with an EMPTY unresponsive_engines
-# (log: "vqd: got HTTP 202"), also on the 2026.11.23-a7163d091 image that carries
-# upstream's #6977 fix. Left enabled so a recovery shows up without a config change.
+# 2026-12-06: the DDG engines answer because they send the SearXNG User-Agent.
+# DDG challenges the browser UA string of the curl_cffi impersonation profile
+# with HTTP 202 on this egress (measured 2026-12-06 from inside the container:
+# profile UA 6/6 challenged, SearXNG UA 6/6 answered, same IP and TLS
+# fingerprint); searx/engines/duckduckgo_web.py and duckduckgo_extra.py carry
+# the fork-side patch and are mounted in docker-compose.override.yml.
 #   curl -G .../search --data-urlencode q=test --data-urlencode engines=<name> \
 #     --data-urlencode format=json | jq '.results|length, .unresponsive_engines'
 engines:
@@ -81,7 +84,38 @@ engines:
     disabled: false
   - name: wikipedia
     disabled: false
+  # Mojeek (general + news) is off: from this egress the search answers HTTP 403
+  # ("access denied", 180 s suspensions on every query) or a 200 JavaScript-only
+  # captcha page that parses as zero rows (measured 2026-12-09); the in-engine
+  # Altcha solver does not get past either.
+  - name: mojeek
+    disabled: true
+  - name: mojeek news
+    disabled: true
+  # Startpage (Google-powered proxy: web + news). The Anubis proof-of-work
+  # challenge lands on the search POST from this egress even when the homepage
+  # is not challenged (measured 2026-12-06: 4/4 searches challenged, 0/4
+  # homepages); the engine solves it in response() and retries with the
+  # spchal-auth cookie (difficulty 4, solve measured 0.12 s; auth cached 240 s,
+  # sc code 1 h). Upstream marks these engines `inactive` ("requires a lot of
+  # CPU"); the measurement does not support that, so they are activated here.
+  # Startpage throttles bursts with a 302 to blocked-rate-limit.html; the
+  # engine raises "too many requests" for it, which suspends it for
+  # search.suspended_times.SearxEngineTooManyRequests (measured 2026-12-09).
+  - name: startpage
+    inactive: false
+    disabled: false
+  - name: startpage news
+    inactive: false
+    disabled: false
   - name: duckduckgo
+    disabled: true
+  # Social media: mastodon users returns account profiles, not posts, and
+  # tootfinder matches loosely (q=Alibaba answers Alphabet posts) and answers
+  # HTTP 403 at times (2026-12-09); the hashtag and lemmy engines stay on.
+  - name: mastodon users
+    disabled: true
+  - name: tootfinder
     disabled: true
   - name: brave
     disabled: true
@@ -309,8 +343,8 @@ engines:
   # probe that same day 8 at month while bing news was still failing on HTTP/3.
   #
   # google news ("access denied"), reuters (HTTP error, still on 2026-10-15) and
-  # brave.news (crash) stay off. mojeek news, startpage news and yahoo news are
-  # `inactive` upstream (proof-of-work captchas).
+  # brave.news (crash) stay off. yahoo news is `inactive` upstream; startpage
+  # news is activated and mojeek news is off in the engines block above.
   #
   # enable_http3: false is the "connection error" recorded on 2026-10-10, and it
   # was never bing being down. bing_news.py sets enable_http3 = True, which sends
@@ -322,14 +356,17 @@ engines:
   # SearXNG copies every settings key onto the engine module (searx/engines/
   # __init__.py, the setattr loop over engine_data), so this one line turns the
   # flag off without patching an upstream engine file.
+  # qwant news skips a language it has no region for (sv, pl, da, fi, ...):
+  # its en_US fallback answered English news unrelated to the query
+  # (q=Gränges language=sv, 2026-12-09). Fork-side patch in
+  # searx/engines/qwant.py, mounted in docker-compose.override.yml.
   - name: qwant news
     disabled: false
-  # duckduckgo news is off: DDG answers its vqd token request with HTTP 202 (a bot
-  # challenge) on every query, so the engine is 100% "access denied" (2026-12-06,
-  # /stats/errors) and every empty news answer reads as a failure. duckduckgo web
-  # does not need the token and answers.
+  # duckduckgo news/images/videos: the vqd token request and the .js endpoints
+  # answer with the SearXNG User-Agent the engines send (see the fork-side
+  # patches and the probe measurement at the top of this file).
   - name: duckduckgo news
-    disabled: true
+    disabled: false
   - name: bing news
     disabled: false
     enable_http3: false

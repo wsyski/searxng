@@ -416,8 +416,9 @@ changes to the base file do not conflict.
   `/image_proxy` route and a `set_context_network_name` call that HEAD has
   dropped for `/image` — so it is deliberately neither patched nor mounted, and
   the ignored-pin report is therefore a JSON-response field only, not something
-  the HTML results page shows. **Re-run all four diffs whenever
-  `SEARXNG_VERSION` in `container/.env` moves.**
+  the HTML results page shows. **Re-run all diffs whenever
+  `SEARXNG_VERSION` in `container/.env` moves** — the three core files and
+  every fork-patched engine listed in `container/docker-compose.override.yml`.
 
   **Re-run 2026-11-06, pin moved to `2026.11.5-3e95f6cd2`** (the upstream HEAD
   merged that day). Diffed against the pristine image
@@ -432,8 +433,18 @@ changes to the base file do not conflict.
   are again byte-identical between the image and `upstream/master`. The move
   was meant to pick up `a7163d091` (upstream #6977): under the `2026.11.17`
   pin `duckduckgo web` returned **0 rows with an empty `unresponsive_engines`**
-  (log: `vqd: got HTTP 202`). It still does on the new image, so from this
-  egress IP that is a DDG bot challenge, not the header bug #6977 fixed.
+  (log: `vqd: got HTTP 202`). The challenge keys on the User-Agent string, not
+  the egress IP (measured 2026-12-06 from inside the container, same IP and TLS
+  fingerprint): the curl_cffi impersonation profile's browser UA is challenged
+  6/6, the SearXNG UA is answered 6/6. `duckduckgo_web.py` and
+  `duckduckgo_extra.py` carry the fork-side patch stamping `searxng_useragent()`
+  on every request; the engines answer with the current pin.
+
+  **Re-run 2026-12-06, pin moved to `2026.12.6-8db8dcca1`** (upstream HEAD
+  at that day's merge). The three core files, `github.py`, `bing_news.py`,
+  `duckduckgo_extra.py`, `duckduckgo_web.py` and `startpage.py` are again
+  byte-identical between the image and `upstream/master`; each worktree copy
+  differs from the image by its fork hunks only.
 
 - **A fork-local scraper must raise on a page it does not recognise.** The
   finance engines parse HTML or private endpoints that their sites change
@@ -460,9 +471,19 @@ changes to the base file do not conflict.
   `finance`/`finance sweden`), `stooq.py`, `biznesradar.py`, `bankier.py`,
   `parkiet.py`, `gpw.py` and `rdf.py` (fork-local, enabled in
   `finance`/`finance poland`; see `README.md`), `github.py` (an upstream engine patched fork-side to read
-  the GitHub token from the environment) and `bing_news.py` (upstream, patched fork-side to
+  the GitHub token from the environment), `bing_news.py` (upstream, patched fork-side to
   set `publishedDate` from Bing's localized age label, which upstream leaves in `metadata`
-  only: Polish rows were all undated and date-filtering clients dropped them, 2026-11-19); plus three core files for the JSON
+  only: Polish rows were all undated and date-filtering clients dropped them, 2026-11-19),
+  `duckduckgo_extra.py` and `duckduckgo_web.py` (upstream engines patched fork-side to stamp
+  the SearXNG User-Agent on every request — DDG answers the impersonation profile's browser
+  UA with its HTTP 202 challenge on this egress, measured 2026-12-06), `startpage.py`
+  (upstream engine patched fork-side: `JSONDecoder.raw_decode` parse of the single-brace
+  React bootstrap, no language/region entries in the preferences cookie — Startpage 302s
+  those to blocked.html — the `news-airfind` display_type, and its 302 to
+  blocked-rate-limit.html raised as "too many requests" so the engine is suspended) and
+  `qwant.py` (upstream engine patched fork-side: qwant news skips a locale it has no
+  region for instead of answering en_US news unrelated to the query, measured 2026-12-09);
+  plus three core files for the JSON
   response fields — `searx/webadapter.py`, `searx/webutils.py` and
   `searx/search/models.py`.
 
@@ -565,9 +586,9 @@ changes to the base file do not conflict.
   an accepted outcome of the design, and a warning here would train people to
   ignore the ones that matter.
 - **Pinning an engine this instance does not have runs the default search.**
-  `engines=mojeek news` returns default-category rows — 96 from `mwmbl`,
-  `duckduckgo web` and `sii` on 2026-10-15; 36 from `mwmbl`, `yahoo` and
-  `duckduckgo web` on 2026-10-30, `sii` having moved to `finance`.
+  Measured 2026-12-06: `engines=startpage images` (inactive upstream, not
+  activated here) returns default-category rows — 129 of them — and names the
+  pin in `unknown_engines`.
 
   **The response now names the ignored pin (2026-10-30):** `unknown_engines`,
   alongside `unresponsive_engines`, in `GET /search?format=json`. The
