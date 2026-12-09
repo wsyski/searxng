@@ -129,6 +129,16 @@ ranged query — it is the only place any of those failures is visible.
   `unknown_engines` was empty because no *engine* was pinned. **The response now names it** —
   `unknown_categories` in the JSON (fork-side, 2026-10-30). `sxq` reports it on stderr, under
   `--json` too.
+- **Hosts on the skip list send no request at all.** `SEARXNG_SKIP_HOSTS` in `container/.env` is a
+  comma-separated glob list: a bare domain matches that host and its subdomains, `*` is fnmatch, and
+  one pattern stops every engine on that host. The check runs before dispatch in
+  `searx/search/processors/online.py`, so a skipped host costs no timeout and cannot fight the
+  CAPTCHA/429 suspension clock, and the response names it in `unresponsive_engines` as
+  `skipped: <pattern>`. Editing the value takes effect on the next container re-create
+  (`docker compose up -d core`). Current value (2026-12-09): `stooq.*,mojeek.*,rdf-przegladarka.ms.gov.pl`
+  — stooq by operator decision (the job path answers only over the operator's VPN), mojeek and the
+  KRS registry measured blocked from this egress. `tests/unit/test_hard_sites.py` reads the live
+  list, so the suite asserts the operator's current decision.
 
 ## When to use this
 
@@ -154,8 +164,10 @@ Read these when the query needs more than a list of results.
 `-c news --time-range` works now (above), but it searches *headlines*, not per-ticker feeds. For
 "what happened to NVDA today" these two RSS endpoints remain the direct route.
 
-Name collision worth stating once: SearXNG's `google news` **engine** is disabled here ("access
-denied"), which has nothing to do with the Google News **RSS** endpoint below, which answers.
+Name collision worth stating once: SearXNG's `google news` **engine** is enabled here but blocked —
+chrome impersonation with the engine's `CONSENT=YES+` cookie answers 200 with a JS-only SERP shell
+(measured 2026-12-09: zero result links, no `/sorry/` marker), and only a real DOM fills it, which
+has nothing to do with the Google News **RSS** endpoint below, which answers.
 
 ```bash
 # Google News — `when:2d` limits to the last 2 days (also 1h, 7d)

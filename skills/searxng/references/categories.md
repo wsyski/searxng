@@ -78,8 +78,10 @@ aktienyheterna correctly answers zero for Gränges.
 
 ## stooq
 
-`stooq` (`!stq`) is registered in **both** `finance` and `finance poland` and is **enabled**, so
-either category calls it; `-c news` and default general queries do not. It wraps stooq.com's
+`stooq` (`!stq`) is registered in **both** `finance` and `finance poland` and is **enabled** in the
+deployed config, but its hosts sit on `SEARXNG_SKIP_HOSTS` (operator decision, 2026-12-09), so a
+request skips before dispatch and reports `skipped: stooq.*`; unlisted, either category calls it
+and `-c news` and default general queries do not. It wraps stooq.com's
 `/search/`, a PAP **news** index — not ticker lookup, which is `/q/s/` and exact-symbol only. The
 page is behind a SHA-256 proof-of-work gate and a Google consent wall; the engine clears both.
 Pin it manually with either form:
