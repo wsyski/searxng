@@ -71,8 +71,10 @@ def get_translated_errors(unresponsive_engines: "Iterable[UnresponsiveEngine]"):
 
     for unresponsive_engine in unresponsive_engines:
         error_user_text = exception_classname_to_text.get(unresponsive_engine.error_type)
-        if not error_user_text:
-            error_user_text = exception_classname_to_text[None]
+        if error_user_text is None:
+            # An unmapped message passes through verbatim: the engine's own
+            # reason ("skipped: <pattern>") says more than the crash fallback.
+            error_user_text = unresponsive_engine.error_type or exception_classname_to_text[None]
         error_msg = gettext(error_user_text)
         if unresponsive_engine.suspended:
             error_msg = gettext('Suspended') + ': ' + error_msg

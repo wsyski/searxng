@@ -7,7 +7,11 @@ import typing as t
 
 from timeit import default_timer
 import asyncio
+import fnmatch
+import os
 import ssl
+from urllib.parse import urlparse
+
 from curl_cffi.requests.exceptions import RequestException, Timeout
 
 import searx.network
@@ -23,6 +27,37 @@ if t.TYPE_CHECKING:
     from searx.search.models import SearchQuery
     from searx.results import ResultContainer
     from searx.result_types import EngineResults
+
+
+def _skip_patterns() -> list[str]:
+    """Host patterns from ``SEARXNG_SKIP_HOSTS``, comma-separated."""
+    return [p.strip().lower() for p in os.environ.get("SEARXNG_SKIP_HOSTS", "").split(",") if p.strip()]
+
+
+def skipped_pattern(host: str) -> str | None:
+    """The pattern that makes *host* skipped, or ``None``.
+
+    A bare domain matches the host and its subdomains; a pattern with ``*`` is an
+    fnmatch glob, so ``stooq.*`` covers stooq.com, stooq.pl and www.stooq.pl.
+    """
+    host = host.lower().strip(".")
+    for pattern in _skip_patterns():
+        if (
+            fnmatch.fnmatch(host, pattern)
+            or fnmatch.fnmatch(host, "*." + pattern)
+            or host == pattern
+            or host.endswith("." + pattern)
+        ):
+            return pattern
+    return None
+
+
+class SearxEngineSkippedException(Exception):
+    """Raised instead of sending a request for an engine on ``SEARXNG_SKIP_HOSTS``."""
+
+    def __init__(self, pattern: str):
+        super().__init__(pattern)
+        self.pattern = pattern
 
 
 class HTTPParams(t.TypedDict):
@@ -52,7 +87,7 @@ class HTTPParams(t.TypedDict):
     """`Sending `binary request data`_.
 
     .. _binary request data:
-       https://curl-cffi.readthedocs.io/en/latest/quick_start.html#binary-data
+       https://curl-cffi.readthedocs.io/en/latest/quick_start.html#binary-request-data
     """
 
     url: str | None
@@ -215,7 +250,7 @@ class OnlineProcessor(EngineProcessor):
             # but the engine might still return valid results.
             status_code = str(response.status_code or "")
             reason = response.reason or ""
-            hostname = response.url.host
+            hostname = response.url.host or ""
             count_error(
                 self.engine.name,
                 "{} redirects, maximum: {}".format(len(response.history), soft_max_redirects),
@@ -233,6 +268,10 @@ class OnlineProcessor(EngineProcessor):
         # ignoring empty urls
         if not params["url"]:
             return None
+
+        pattern = skipped_pattern(urlparse(params["url"]).hostname or "")
+        if pattern:
+            raise SearxEngineSkippedException(pattern)
 
         # send request
         response = self._send_http_request(params)
@@ -282,6 +321,9 @@ class OnlineProcessor(EngineProcessor):
         ) as e:
             self.handle_exception(result_container, e, suspend=True)
             self.logger.debug(e.message)
+        except SearxEngineSkippedException as e:
+            self.handle_exception(result_container, "skipped: " + e.pattern)
+            self.logger.info("%s skipped: host on SEARXNG_SKIP_HOSTS (%s)", self.engine.name, e.pattern)
         except Exception as e:  # pylint: disable=broad-except
             self.handle_exception(result_container, e)
             self.logger.exception("exception : {0}".format(e))

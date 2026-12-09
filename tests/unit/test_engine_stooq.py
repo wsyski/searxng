@@ -100,6 +100,14 @@ CHALLENGE = (
     'fetch("/__verify",{method:"POST",body:"c="+c+"&n="+n})})();</script></body></html>'
 )
 
+# The challenge exactly as served 2026-12-09 (804 bytes, verbatim, trimmed to
+# the script): the token alphabet carries "_", d is 4, the digest is hex with
+# four leading zeros, verification is a POST to /__verify followed by a reload.
+MEASURED_CHALLENGE = """\
+<script nonce="P2s01DNxC_eQnsmaGZE1MA">
+(async()=>{const c="AAAAAGsZeQn_osf5qbETnNPmhFrOuHgBua6farnuWTeAqpRMYTRP46mOEcU",d=4,t="0".repeat(d),e=new TextEncoder;let n=0;while(1){const h=await crypto.subtle.digest("SHA-256",e.encode(c+n)),x=Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,"0")).join("");if(x.startsWith(t))break;n++}const r=await fetch("/__verify",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"c="+encodeURIComponent(c)+"&n="+n,credentials:"same-origin"});if(r.ok)location.reload()})();
+</script>"""
+
 
 class StooqEngineTests(SearxTestCase):
 
@@ -169,6 +177,28 @@ class StooqEngineTests(SearxTestCase):
 
         with patch.object(self.engine, "post", side_effect=fake_post), patch.object(self.engine.CACHE, "set"):
             auth = self.engine._solve_pow(_resp(CHALLENGE))
+
+        self.assertEqual(auth, "tok")
+        self.assertTrue(posted["url"].endswith("/__verify"))
+        digest = hashlib.sha256((posted["data"]["c"] + str(posted["data"]["n"])).encode()).hexdigest()
+        self.assertTrue(digest.startswith("0000"))
+
+    def test_the_challenge_as_served_live_parses(self):
+        match = self.engine._CHALLENGE_RE.search(MEASURED_CHALLENGE)
+        self.assertIsNotNone(match)
+        self.assertEqual(match.group("difficulty"), "4")
+        self.assertIn("_", match.group("challenge"), "the token alphabet carries underscores")
+
+    def test_the_challenge_as_served_live_solves_to_a_verifiable_nonce(self):
+        posted = {}
+
+        def fake_post(url, data=None):
+            posted["url"] = url
+            posted["data"] = data
+            return Mock(cookies={"auth": "tok"})
+
+        with patch.object(self.engine, "post", side_effect=fake_post), patch.object(self.engine.CACHE, "set"):
+            auth = self.engine._solve_pow(_resp(MEASURED_CHALLENGE))
 
         self.assertEqual(auth, "tok")
         self.assertTrue(posted["url"].endswith("/__verify"))

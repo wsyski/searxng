@@ -43,6 +43,13 @@ Re-measured 2026-11-26, `-c 'finance poland'` + `q=orlen`: **65 rows** — `bizn
 | `rdf` | `CAPTCHA`, then `Suspended: CAPTCHA` | Incapsula interstitial for this egress IP, KRS-number queries included. Site-side; the suspension lifts on its own. |
 | `stooq` | `timeout` | stooq.com did not answer a plain `curl` from the host within 30 s either — an outage, not the engine. |
 
+Re-measured 2026-12-09: `stooq` answered end to end — `engines=stooq` + `q=CDPROJEKT` returned
+**10 rows in 0.68 s** — and `rdf` still reported `CAPTCHA` / `Suspended: CAPTCHA` (Incapsula 403
+iframe block, JS-computed `reese84`; details in `FAILING_SITES.md`). The stooq feed_health FAILs
+2026-12-06T19:31 → 2026-12-09T12:03 (13 of 24) sit inside a route failure of this egress:
+connect timeouts on 80 and 443, dead ping, traceroute into Hetzner, external readers fetching
+the real page.
+
 A crash or captcha state in `.unresponsive_engines` is the engine doing its job. But only
 `parkiet`, `gpw`, `stooq` and `rdf` check that the page is what they expect. `sii`, `dna rynkow`,
 `biznesradar`, `bankier` and `placera` raise only on a non-200 status, so a redesign served as

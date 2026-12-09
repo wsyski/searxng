@@ -78,6 +78,11 @@ DOCS = {
 INTERSTITIAL = """<html><head><noscript><title>Pardon Our Interruption</title>
 </noscript></head><body><a href="https://www.incapsula.com">Incapsula incident ID</a></body></html>"""
 
+# The 403 hard block exactly as served 2026-12-09 (verbatim head): the
+# Incapsula iframe challenge — no "Pardon Our Interruption" title in it, only
+# the status and the _Incapsula_Resource scripts tell it.
+MEASURED_403 = """<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?CWUDNSAI=23&xinfo=6-2098754-0%200NNN%20RT%281796831498807%2025%29&incident_id=720000840012251851-1216"></iframe></body></html>"""
+
 
 class RdfCryptoTests(SearxTestCase):
 
@@ -148,7 +153,11 @@ class RdfEngineTests(SearxTestCase):
 
     def test_the_hard_403_block_is_a_captcha_state(self):
         with self.assertRaises(SearxEngineCaptchaException):
-            self.engine.response(_resp("<html>Request unsuccessful. Incapsula incident ID: 1</html>", 403))
+            self.engine.response(_resp("Request unsuccessful. Incapsula incident ID: 720000840012251851-1216", 403))
+
+    def test_the_measured_403_block_is_a_captcha_state(self):
+        with self.assertRaises(SearxEngineCaptchaException):
+            self.engine.response(_resp(MEASURED_403, 403))
 
     def test_plaintext_krs_422_is_a_response_exception(self):
         with self.assertRaises(SearxEngineResponseException):

@@ -115,6 +115,7 @@ services:
       - ../searx/webadapter.py:/usr/local/searxng/searx/webadapter.py:ro
       - ../searx/webutils.py:/usr/local/searxng/searx/webutils.py:ro
       - ../searx/search/models.py:/usr/local/searxng/searx/search/models.py:ro
+      - ../searx/search/processors/online.py:/usr/local/searxng/searx/search/processors/online.py:ro
 
   # Unused: settings.yml has limiter off and no valkey.url. Start it with
   # `docker compose --profile valkey up -d` if that changes.
