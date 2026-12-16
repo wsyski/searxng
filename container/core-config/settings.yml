@@ -64,7 +64,7 @@ outgoing:
   pool_maxsize: 10
 
 # Engines probed from this egress IP on 2026-12-09 (q=CD Projekt, language=pl,
-# engines=<one>): answering: yahoo, "duckduckgo web", mwmbl. Blocked: duckduckgo
+# engines=<one>): answering: yahoo, "duckduckgo web". Blocked: duckduckgo
 # (10/10 rows on six queries, then CAPTCHA), brave (shares network: brave with
 # brave.news, which spends the rate budget; see the news block),
 # google ("access denied"), qwant ("access denied"), bing (0 rows, no error), yep
@@ -82,8 +82,12 @@ engines:
     disabled: false
   - name: duckduckgo web
     disabled: false
+  # mwmbl is off: every query times out and the engine sits in
+  # .unresponsive_engines as "Suspended: timeout" (2026-12-17: q=CD Projekt,
+  # Olsztyn, Toronto Stock Exchange — 0 rows each, ~6 s); a suspended engine
+  # turns a genuinely empty answer into an error for the trader's web_news.py.
   - name: mwmbl
-    disabled: false
+    disabled: true
   - name: wikipedia
     disabled: false
   # Mojeek (general + news) is off: from this egress the search answers HTTP 403
