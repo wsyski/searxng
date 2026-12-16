@@ -446,6 +446,14 @@ changes to the base file do not conflict.
   byte-identical between the image and `upstream/master`; each worktree copy
   differs from the image by its fork hunks only.
 
+  **Re-run 2026-12-17, pin moved to `2026.12.16-8394d4f5b`** (upstream HEAD
+  at that day's merge). All ten mounted patched files — the four core files,
+  `github.py`, `bing_news.py`, both duckduckgo engines, `startpage.py` and
+  `qwant.py` — are byte-identical between the image and `upstream/master`;
+  each worktree copy differs from the image by its fork hunks only. The five
+  merged upstream commits touch no mounted file (`yandex.py`, `utils.py`, CI
+  and package bumps).
+
 - **A fork-local scraper must raise on a page it does not recognise.** The
   finance engines parse HTML or private endpoints that their sites change
   without notice. If an engine raises, the source shows up in
@@ -483,9 +491,11 @@ changes to the base file do not conflict.
   blocked-rate-limit.html raised as "too many requests" so the engine is suspended) and
   `qwant.py` (upstream engine patched fork-side: qwant news skips a locale it has no
   region for instead of answering en_US news unrelated to the query, measured 2026-12-09);
-  plus three core files for the JSON
-  response fields — `searx/webadapter.py`, `searx/webutils.py` and
-  `searx/search/models.py`.
+  plus four core files — `searx/webadapter.py`, `searx/webutils.py` and
+  `searx/search/models.py` for the JSON response fields, and
+  `searx/search/processors/online.py` for the `SEARXNG_SKIP_HOSTS` skip list
+  (`container/.env`): a skipped host sends no request and reports
+  `skipped: <pattern>` in `.unresponsive_engines`.
 
   **Do not check a mount with `grep` on the mounted file.** That is what this
   file used to recommend
