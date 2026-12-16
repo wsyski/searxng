@@ -1,3 +1,5 @@
+# pylint: disable=missing-class-docstring,invalid-name
+
 """Probes of the hard sites, skip-list aware.
 
 ``SEARXNG_SKIP_HOSTS`` (container/.env) decides per host: a listed host is

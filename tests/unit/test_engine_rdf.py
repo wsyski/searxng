@@ -81,7 +81,7 @@ INTERSTITIAL = """<html><head><noscript><title>Pardon Our Interruption</title>
 # The 403 hard block exactly as served 2026-12-09 (verbatim head): the
 # Incapsula iframe challenge — no "Pardon Our Interruption" title in it, only
 # the status and the _Incapsula_Resource scripts tell it.
-MEASURED_403 = """<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?CWUDNSAI=23&xinfo=6-2098754-0%200NNN%20RT%281796831498807%2025%29&incident_id=720000840012251851-1216"></iframe></body></html>"""
+MEASURED_403 = """<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?CWUDNSAI=23&xinfo=6-2098754-0%200NNN%20RT%281796831498807%2025%29&incident_id=720000840012251851-1216"></iframe></body></html>"""  # pylint: disable=line-too-long
 
 
 class RdfCryptoTests(SearxTestCase):

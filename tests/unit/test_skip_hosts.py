@@ -1,3 +1,5 @@
+# pylint: disable=missing-class-docstring,invalid-name,unused-argument
+
 """SEARXNG_SKIP_HOSTS matching and skip behaviour in searx/search/processors/online.py."""
 
 import os
@@ -9,8 +11,8 @@ from searx import engines
 from searx.results import ResultContainer
 from searx.search.models import EngineRef, SearchQuery
 from searx.search.processors import online
-from tests import SearxTestCase
 from searx.search.processors.online import SearxEngineSkippedException, skipped_pattern
+from tests import SearxTestCase
 
 
 def _with_env(value):
