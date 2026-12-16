@@ -65,8 +65,10 @@ class SkipProcessorTests(SearxTestCase):
         container = ResultContainer()
         setattr(engine, "request", fake_request)
         try:
-            with _with_env("stooq.*"), patch.object(searx.network, "get", no_network), patch.object(
-                searx.network, "post", no_network
+            with (
+                _with_env("stooq.*"),
+                patch.object(searx.network, "get", no_network),
+                patch.object(searx.network, "post", no_network),
             ):
                 processor.search("orlen", params, container, 0.0, 5.0)
         finally:
