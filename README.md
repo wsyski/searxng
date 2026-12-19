@@ -7,9 +7,9 @@ code is unmodified in intent; what follows is the delta.
 
 `container/` and `postman/` are fork-local and have no upstream equivalent.
 
-Merging upstream updates this source checkout, not the running container. The
-image pin in `container/.env` is authoritative; move it and run
-`bin/deploy-docker.sh --apply` to deploy a newer upstream image.
+Merging upstream updates this source checkout, not the running container. Run
+`bin/deploy-docker.sh --apply` to build `localhost/searxng/searxng:latest` from
+this checkout and deploy it locally.
 
 - The instance is deployed with docker compose from `container/docker-compose.yml`
   plus `container/docker-compose.override.yml`. Keeping our settings in the
@@ -24,12 +24,12 @@ image pin in `container/.env` is authoritative; move it and run
   before re-enabling one — the verdict is IP-specific and time-sensitive.
 - `postman/run.sh` (newman) is the integration smoke test for a running
   instance; use it after any config or image change.
-- `bin/deploy-docker.sh` redeploys it: with no flag it prints the compose files,
-  the image pin and the running set; `--apply` pulls the pinned image and
-  **recreates** the containers. Recreating is the point — the fork's engines and
-  core files are bind-mounted, and a running container keeps the mounts and
-  environment it started with, so `up -d` alone would leave the old code in
-  place without saying so.
+- `bin/deploy-docker.sh` builds and redeploys the local image: with no flag it
+  prints the compose files, local image and running set; `--apply` runs
+  `./manage container.build docker` and **recreates** the container from
+  `localhost/searxng/searxng:latest` with pulling disabled. Recreating is the
+  point — a running container keeps the image, mounts and environment it started
+  with, so `up -d` alone would leave the old code in place without saying so.
 
 ## Two ways this instance answers, and looks fine
 
@@ -74,18 +74,16 @@ results cache and the preferences cookie, so losing it invalidates both.
 
 ## Fork-local engines
 
-A new engine in `searx/engines/` is invisible to the container while the image
-is pinned. `docker-compose.override.yml` therefore bind-mounts the engine file
-itself — one file, not the `engines/` directory, so the image's other engines
-stay untouched:
+A new engine in `searx/engines/` is included when the local image is built. The
+override also bind-mounts engine files individually so the running container
+uses the worktree copies, including edits made after the image build:
 
 ```yaml
 - ../searx/engines/liferay_forum.py:/usr/local/searxng/searx/engines/liferay_forum.py:ro
 ```
 
-Drop that line once the engine is upstream or the pin moves past it. Register the
-engine in `container/core-config/settings.yml`, where `use_default_settings:
-true` appends names it does not already know.
+Register the engine in `container/core-config/settings.yml`, where
+`use_default_settings: true` appends names it does not already know.
 
 `liferay forum` (module `searx/engines/liferay_forum.py`, shortcut `!lf`)
 queries the Discourse instance at `discuss.lifecycle.com`, whose
@@ -153,9 +151,8 @@ do not recognise. `sii`, `dna rynkow`, `biznesradar`, `bankier` and `placera`
 raise only on a bad status, so a redesign served as 200 would read as zero rows.
 
 One engine mount is not fork-local: `github.py` is an **upstream** engine
-patched here to read the GitHub token from the environment. Without that mount
-the container keeps the image's copy and the patch is a silent no-op — the
-repo looks patched while nothing changed.
+patched here to read the GitHub token from the environment. The mount keeps the
+running container on the worktree copy, including edits made after the image build.
 
 `sii` and `dna rynkow` are rate-limit-prone (`sii` answers 429 after two or
 three searches in a burst and is then suspended for an hour). Keep Postman runs
@@ -169,8 +166,8 @@ categories". A category with no enabled engines returns HTTP 200, zero results
 and an **empty** `unresponsive_engines`, so there is no error to notice.
 
 The engine list is published by `/config`. Read that rather than
-`searx/settings.yml` in this repo: the running instance merges the defaults
-bundled in its pinned image, not this working tree.
+`searx/settings.yml` in this repo: the running instance merges the defaults from
+the deployed image and the mounted core configuration.
 
 ## Unit tests
 

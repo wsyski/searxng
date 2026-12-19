@@ -326,8 +326,11 @@ mergeable: `container/docker-compose.override.yml` is loaded automatically by
 docker compose alongside upstream's `container/docker-compose.yml`, so upstream
 changes to the base file do not conflict.
 
-- `container/.env` — **committed**: pinned `SEARXNG_VERSION` (tag + digest),
+- `container/.env` — **committed**: base image `SEARXNG_VERSION` (tag + digest),
   `SEARXNG_HOST` / `SEARXNG_PORT` / `SEARXNG_BASE_URL`, `FORCE_OWNERSHIP`.
+- `bin/deploy-docker.sh --apply` builds `localhost/searxng/searxng:latest` from
+  this checkout and recreates the container with `--pull never`; the override
+  selects that local image.
 - `container/.env.prod` — **gitignored** (see the `.gitignore` entry), holds
   `SEARXNG_SECRET` and `GITHUB_PERSONAL_ACCESS_TOKEN`. Never commit it.
   Compose passes it into the container through `env_file`, so it is the only
@@ -403,56 +406,9 @@ changes to the base file do not conflict.
   **To check whether a mount is live, assert on behaviour, not on the file.**
   Ask the running instance for something only the patched code can produce.
 
-- **Mount a core file only when it is byte-identical to the image's copy.**
-  The three mounted for the JSON response fields were checked both ways:
-
-  ```sh
-  docker exec searxng-core cat /usr/local/searxng/searx/webutils.py \
-    | diff - <(git show HEAD:searx/webutils.py)
-  ```
-
-  `webadapter.py`, `webutils.py`, `results.py` and `search/models.py` came back
-  empty on 2026-10-30. `searx/webapp.py` did **not** — the image still has the
-  `/image_proxy` route and a `set_context_network_name` call that HEAD has
-  dropped for `/image` — so it is deliberately neither patched nor mounted, and
-  the ignored-pin report is therefore a JSON-response field only, not something
-  the HTML results page shows. **Re-run all diffs whenever
-  `SEARXNG_VERSION` in `container/.env` moves** — the three core files and
-  every fork-patched engine listed in `container/docker-compose.override.yml`.
-
-  **Re-run 2026-11-06, pin moved to `2026.11.5-3e95f6cd2`** (the upstream HEAD
-  merged that day). Diffed against the pristine image
-  (`docker run --rm --entrypoint cat <image> …`) and `git show upstream/master:`:
-  all four core files and `github.py` are byte-identical to upstream, so each
-  mount now differs from the image only by its fork hunks. `searx/webapp.py`
-  is now identical too — the `/image_proxy` mismatch above was the old pin — but
-  it carries no fork change, so it stays unmounted.
-
-  **Re-run 2026-11-26, pin moved to `2026.11.23-a7163d091`** (upstream HEAD
-  at that day's merge). The mounted core files, `github.py` and `bing_news.py`
-  are again byte-identical between the image and `upstream/master`. The move
-  was meant to pick up `a7163d091` (upstream #6977): under the `2026.11.17`
-  pin `duckduckgo web` returned **0 rows with an empty `unresponsive_engines`**
-  (log: `vqd: got HTTP 202`). The challenge keys on the User-Agent string, not
-  the egress IP (measured 2026-12-06 from inside the container, same IP and TLS
-  fingerprint): the curl_cffi impersonation profile's browser UA is challenged
-  6/6, the SearXNG UA is answered 6/6. `duckduckgo_web.py` and
-  `duckduckgo_extra.py` carry the fork-side patch stamping `searxng_useragent()`
-  on every request; the engines answer with the current pin.
-
-  **Re-run 2026-12-06, pin moved to `2026.12.6-8db8dcca1`** (upstream HEAD
-  at that day's merge). The three core files, `github.py`, `bing_news.py`,
-  `duckduckgo_extra.py`, `duckduckgo_web.py` and `startpage.py` are again
-  byte-identical between the image and `upstream/master`; each worktree copy
-  differs from the image by its fork hunks only.
-
-  **Re-run 2026-12-17, pin moved to `2026.12.16-8394d4f5b`** (upstream HEAD
-  at that day's merge). All ten mounted patched files — the four core files,
-  `github.py`, `bing_news.py`, both duckduckgo engines, `startpage.py` and
-  `qwant.py` — are byte-identical between the image and `upstream/master`;
-  each worktree copy differs from the image by its fork hunks only. The five
-  merged upstream commits touch no mounted file (`yandex.py`, `utils.py`, CI
-  and package bumps).
+- **Mounted files follow the worktree on recreation.** The local image is built
+  from this checkout; the override mounts core files so edits made after a build
+  are also picked up when the container is recreated.
 
 - **A fork-local scraper must raise on a page it does not recognise.** The
   finance engines parse HTML or private endpoints that their sites change
@@ -470,10 +426,10 @@ changes to the base file do not conflict.
   marker; `sii`, `dna_rynkow`, `biznesradar`, `bankier` and `placera` raise
   only on a non-200 status, so their next redesign will read as zero rows.
 
-- **The container runs the pinned upstream image, not this repo's source.**
-  Anything edited under `searx/` here is inert until it is bind-mounted in
-  `docker-compose.override.yml`, and that failure is silent: the repo looks
-  patched while the container keeps the image's copy. Currently mounted —
+- **The local image is built from this repo's source.** `bin/deploy-docker.sh --apply`
+  runs `./manage container.build docker` and deploys `localhost/searxng/searxng:latest`;
+  the override also bind-mounts the files below so worktree edits made after a build
+  are live on recreation. Currently mounted —
   `searx/engines/`: `liferay_forum.py`, `sii.py`, `dna_rynkow.py`, `ksiazak.py`,
   `aktienyheterna.py`, `placera.py` (fork-local; the last two in
   `finance`/`finance sweden`), `stooq.py`, `biznesradar.py`, `bankier.py`,
@@ -506,7 +462,7 @@ changes to the base file do not conflict.
   something only the patched code can produce:
 
   ```sh
-  # the core mounts: the field does not exist in the pinned image
+  # the core mounts provide the JSON response fields
   curl -s -G http://192.168.1.100:8888/search --data-urlencode q=kghm \
     --data-urlencode "engines=mojeek news" --data-urlencode format=json \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["unknown_engines"])'
@@ -724,7 +680,7 @@ changes to the base file do not conflict.
   instance: `./postman/run.sh`, `./postman/run.sh --folder "Direct JSON search"`,
   `SEARXNG_URL=http://127.0.0.1:8888 ./postman/run.sh`. The collection checks
   `/config`, direct JSON search, news, images, and strict safesearch. Run it
-  after changing `container/core-config/settings.yml` or the pinned image.
+  after changing `container/core-config/settings.yml` or rebuilding and deploying the local image.
 - **`test.robot` needs a real `firefox` binary on PATH, not a packaging
   wrapper.** Two host facts make it fail in ways that name neither cause nor fix:
   - Ubuntu's `/usr/bin/firefox` is a **snap shim** — a shell script. Selenium's

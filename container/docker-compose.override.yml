@@ -1,13 +1,15 @@
 # Local deployment on top of the upstream docker-compose.yml, kept separate so
 # upstream merges do not conflict. Compose loads this file automatically.
 #
-#   .env       committed: image pin, publish address/port, base URL
+#   .env       committed: base image reference, publish address/port, base URL
 #   .env.prod  gitignored: SEARXNG_SECRET (overrides server.secret_key)
 #
 # Firecrawl reaches this instance at SEARXNG_ENDPOINT=http://192.168.1.100:8888.
 
 services:
   core:
+    # deploy-docker.sh builds this tag from the checkout before recreating the container.
+    image: localhost/searxng/searxng:latest
     environment:
       # EVERY BIND-MOUNTED .py FILE IN THIS SERVICE IS INERT WITHOUT THIS.
       # The image ships precompiled bytecode in `searx/**/__pycache__`, written
@@ -35,12 +37,8 @@ services:
       # FORCE_OWNERSHIP unset - its default is true - and rootless docker mapped
       # container uid 977 to host 100976. FORCE_OWNERSHIP=false in ./.env is what
       # stops it. See DESIGN.md -> Local deployment for the recovery command.
-      # Fork-local engines, single files rather than the whole engines directory
-      # so the image's other engines stay untouched. The image is pinned, so
-      # anything in searx/engines/ is invisible to the container without this —
-      # an engine that is written and registered but not mounted simply does not
-      # appear in /config, and there is no error to tell you why.
-      # Drop these mounts once the engines are upstream or the pin moves past them.
+      # Keep these mounts explicit: they make the running container use the
+      # worktree copies, including edits made after the local image was built.
       - ../searx/engines/liferay_forum.py:/usr/local/searxng/searx/engines/liferay_forum.py:ro
       - ../searx/engines/sii.py:/usr/local/searxng/searx/engines/sii.py:ro
       - ../searx/engines/dna_rynkow.py:/usr/local/searxng/searx/engines/dna_rynkow.py:ro
@@ -87,27 +85,8 @@ services:
       # query. Byte-identical to the 2026.12.16-8394d4f5b image before the patch
       # (checked 2026-12-17) and rejoins the re-diff list below.
       - ../searx/engines/qwant.py:/usr/local/searxng/searx/engines/qwant.py:ro
-      # Core files, not engines. The JSON response gained two fields it could not
-      # express before: `unknown_engines` (the `engines=` pins this instance does
-      # not have - SearXNG drops them and runs the DEFAULT search, and until now
-      # said nothing) and `engine_data` (the documented engine->client channel,
-      # which the HTML page round-trips through hidden form fields and the JSON
-      # encoder simply omitted; searx.engines.sii publishes its drop count there).
-      #
-      # These three are mountable only because they carried NO fork change before
-      # this one: each was byte-identical to the pinned image, checked with
-      #   docker exec searxng-core cat /usr/local/searxng/searx/webutils.py \
-      #     | diff - <(git show HEAD:searx/webutils.py)
-      # searx/webapp.py is deliberately neither patched nor mounted: the field
-      # is reported in the JSON response only, which is what the consumers read.
-      # Re-checked 2026-12-17 for the 2026.12.16-8394d4f5b pin: image ==
-      # upstream/master for all ten patched files, and each worktree copy
-      # differs from the image by its fork hunks only.
-      # That diff now shows the fork hunks, so the rule going forward is: when
-      # SEARXNG_VERSION in ./.env moves, RE-RUN ALL DIFFS (the three core files
-      # and every patched engine above) and confirm each one differs from the
-      # new image ONLY by the fork hunks. Anything else is
-      # upstream drift being silently reverted by the mount.
+      # Core files, not engines. These mounts keep the running container on the
+      # worktree copies, including edits made after the local image was built.
       - ../searx/webadapter.py:/usr/local/searxng/searx/webadapter.py:ro
       - ../searx/webutils.py:/usr/local/searxng/searx/webutils.py:ro
       - ../searx/search/models.py:/usr/local/searxng/searx/search/models.py:ro
