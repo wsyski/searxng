@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name
+# pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name,too-many-public-methods
 
 """Tests for the Książak (konradksiazak.pl) engine.
 
@@ -101,6 +101,17 @@ class KsiazakEngineTests(SearxTestCase):
         self.engine.request("orlen", params)
         self.assertIn("page=2", _url(params))
 
+    def test_request_encodes_a_multi_word_query(self):
+        """A space or a Polish name interpolated raw would break the query."""
+        params = _params()
+        self.engine.request("Dino Polska", params)
+        self.assertIn("search=Dino+Polska", _url(params))
+
+    def test_request_carries_the_page_size(self):
+        params = _params()
+        self.engine.request("noctiluca", params)
+        self.assertIn("per_page=10", _url(params))
+
     def test_paging_is_enabled(self):
         self.assertTrue(self.engine.paging)
 
@@ -144,6 +155,12 @@ class KsiazakEngineTests(SearxTestCase):
         results = self.engine.response(_resp([POST]))
         self.assertEqual(_first(results).publishedDate, datetime(2026, 1, 7, 14, 17, 19))
 
+    def test_an_unparseable_date_is_none_not_a_crash(self):
+        """A changed date format must cost the date, not the whole row."""
+        results = self.engine.response(_resp([dict(POST, date="not-a-date")]))
+        self.assertEqual(len(results), 1)
+        self.assertIsNone(_first(results).publishedDate)
+
     def test_the_body_is_not_used_as_the_summary(self):
         """A 15 kB article in a search result is unreadable; the excerpt is
         the office's own summary of its own thesis."""
@@ -153,6 +170,10 @@ class KsiazakEngineTests(SearxTestCase):
 
     def test_a_post_without_a_link_is_skipped(self):
         results = self.engine.response(_resp([dict(POST, link="")]))
+        self.assertEqual(len(results), 0)
+
+    def test_a_post_without_a_title_is_skipped(self):
+        results = self.engine.response(_resp([dict(POST, title={"rendered": ""})]))
         self.assertEqual(len(results), 0)
 
     def test_an_empty_result_set_is_empty(self):

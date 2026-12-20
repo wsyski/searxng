@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name
+# pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name,too-many-public-methods
 
 """Tests for the DNA Rynków (dnarynkow.pl) engine.
 
@@ -94,6 +94,27 @@ EMPTY_PAGE = (
     '<input type="text" value="zzzqqqxxnosuchterm" placeholder="Szukaj spółki">'
     '<p class="text-lg text-dimmed">Nie znaleziono spółek dla podanych parametrów.</p>'
     "</div>"
+)
+
+# The live answer for a company the site does not cover (ORLEN, 2026-12-19):
+# HTTP 200 and ~97 kB of page chrome, but zero result cards. The query is
+# echoed in the search box, the navigation links to /spolki/ and
+# /spolki/gielda/<exchange>/, and the list body says "Nie znaleziono".
+#
+# This is the shape behind the trader's per-engine EMPTY health line. It is not
+# a break: the site simply has no ORLEN card, so zero rows is the correct
+# answer and the engine must not turn navigation into results.
+UNCOVERED_PAGE = (
+    '<input type="text" value="orlen" placeholder="Szukaj spółki">'
+    '<nav><a href="/spolki/" data-active class="group relative w-full flex items-center">Spółki</a>'
+    '<a href="/spolki/gielda/gpw/" class="font-medium inline-flex items-center">GPW</a></nav>'
+    '<div class="col-span-12 xl:col-span-9 flex flex-col gap-4">'
+    '<span class="text-dimmed text-base xl:text-lg mb-0.5 shrink-0"> (0) </span>'
+    '<p class="text-lg text-dimmed">Nie znaleziono spółek dla podanych parametrów.</p>'
+    "</div>"
+    '<script type="application/json" id="__NUXT_DATA__">'
+    '["ShallowReactive",1],{"spolki-results":2},[{"count":3,"results":4},0,[]]'
+    "</script>"
 )
 
 
@@ -205,6 +226,45 @@ class DnaRynkowEngineTests(SearxTestCase):
 
     def test_an_empty_page_yields_nothing(self):
         self.assertEqual(len(self.engine.response(_resp(EMPTY_PAGE))), 0)
+
+    def test_a_company_the_site_does_not_cover_yields_no_rows(self):
+        """The live ORLEN answer: 200, zero cards, a list body that says so.
+
+        An empty result here is the correct answer, not an engine failure.
+        Reading it as one would hide a genuine break behind a sparse archive,
+        which is the opposite mistake.
+        """
+        self.assertEqual(len(self.engine.response(_resp(UNCOVERED_PAGE))), 0)
+
+    def test_stock_index_navigation_is_not_a_result_card(self):
+        """The page links to /spolki/ and /spolki/gielda/<exchange>/.
+
+        Only the result-card anchor carries the card class; a parser that took
+        every /spolki/ link would answer every query with the site's own
+        navigation.
+        """
+        nav_only = (
+            '<a href="/spolki/" class="group relative w-full flex items-center">Spółki</a>'
+            '<a href="/spolki/gielda/gpw/" class="font-medium inline-flex items-center">GPW</a>'
+        )
+        self.assertEqual(len(self.engine.response(_resp(nav_only))), 0)
+
+    def test_the_nuxt_payload_alone_is_not_a_result(self):
+        """The payload carries the same count as the HTML; rows come from HTML.
+
+        Parsing the payload instead was the original wrong turn: it is ~2.5 kB
+        of framework state and holds no stock data.
+        """
+        payload_only = (
+            '<script type="application/json" id="__NUXT_DATA__">'
+            '["ShallowReactive",1],{"spolki-results":2},[{"count":3,"results":4},0,[]]'
+            "</script>"
+        )
+        self.assertEqual(len(self.engine.response(_resp(payload_only))), 0)
+
+    def test_a_card_without_a_title_is_skipped(self):
+        card = CARD.replace("Alibaba Group", "").replace("(BABA)", "")
+        self.assertEqual(len(self.engine.response(_resp(card))), 0)
 
     def test_duplicate_cards_appear_once(self):
         self.assertEqual(len(self.engine.response(_resp(CARD + CARD))), 1)
