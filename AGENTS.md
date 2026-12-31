@@ -54,5 +54,6 @@ is **not** upstream and is easy to break by merging carelessly.
   means `make skill.test` too — stdlib `unittest` over `skills/*/tests`, no venv
   needed. It is deliberately *not* part of `make test`, for the same reason
   `skill.check` is not: its verdict depends on state outside this repo.
-- Commits: present tense, imperative, ≤72-char subject. Open an issue before
-  large architectural changes.
+- **robots.txt is disregarded project-wide by operator decision**: engines never read it,
+  trader feeds do not gate on it, and di.se's §15a TDM reservation is accepted by the operator.
+- Commits: present tense, imperative, ≤72-char subject. Open an issue before large architectural changes.

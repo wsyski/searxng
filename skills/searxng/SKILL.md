@@ -96,25 +96,32 @@ ranged query — it is the only place any of those failures is visible.
   on every `sii` response including a zero one, so `engine_data.sii` being present is itself the
   statement "sii ran". `sxq` prints a stderr warning when the count is non-zero. An empty `sii`
   result is not proof that sii.org.pl has nothing — check the count before concluding it.
-- **The Swedish subset is `finance sweden`, and it filters the same way.** `aktienyheterna`
-  (`!akn`, the WordPress REST API) and `placera` (`!pla`, Avanza's editorial site, archive back to
-  2006) are in `finance` and `finance sweden`; the two Avanza books ask for the subset once a day.
-  Both sites rank near-misses into their own result page, so both engines keep a row only when
-  every query term is a whole word in what they can see of it, and both publish
-  `engine_data.<name>.dropped_rows` / `.site_rows` on every response. `granges` is the query that
-  shows why: placera ranks in press releases about *grants* and board *changes*, and
-  aktienyheterna's `search=granges` returns two Spendrups posts naming **Grängesberg** — a town,
-  not the company. Unfiltered, "has anyone written about Gränges" is answered "yes, twice". So
-  read `site_rows` before reading an empty answer as a broken engine.
-  `finance` is now the **union** of both markets, not a synonym for the Polish set.
+- **The Swedish subset is `finance sweden`.** `aktienyheterna` (`!akn`, the WordPress REST API),
+  `placera` (`!pla`, Avanza's editorial site, archive back to 2006) and `di` (`!di`, Dagens
+  industri, archive back to at least 1899) are in `finance` and `finance sweden`; the two Avanza
+  books ask for the subset once a day. `aktienyheterna` and `placera` rank near-misses into their
+  own result page, so both engines keep a row only when every query term is a whole word in what
+  they can see of it, and both publish `engine_data.<name>.dropped_rows` / `.site_rows` on every
+  response. `di` does not filter — its search returns no near-misses — and publishes the site's
+  own total as `engine_data.di.site_hits` instead: page 1 is `https://www.di.se/search/?query=`,
+  later pages are `/search/show-more-articles/` fragments. di.se's robots.txt is disregarded
+  project-wide; a bare `di.se` in `SEARXNG_SKIP_HOSTS` skips the engine and the response reports
+  `skipped: di.se` (not on the list today). Its subscription (DI_USER/DI_PASSWORD) is parked in
+  `container/.env.prod`; the engine stays anonymous, and anonymous rows and counts are
+  byte-identical logged-in. `granges` is the query that shows why the filtering matters: placera
+  ranks in press releases about *grants* and board *changes*, and aktienyheterna's `search=granges`
+  returns two Spendrups posts naming **Grängesberg** — a town, not the company. Unfiltered,
+  "has anyone written about Gränges" is answered "yes, twice". So read `site_rows` before reading
+  an empty answer as a broken engine. `finance` is the **union** of both markets, not a synonym
+  for the Polish set.
 - **The finance engines are scrapers, and a site redesign breaks them one at a time.** The
   category still answers with the others, so a short `finance poland` reads as a quiet day. On
   2026-11-26 three of nine were out: `parkiet` crashed on every query after a redesign (since
   fixed), `rdf` was `Suspended: CAPTCHA` and `stooq` timed out (stooq.com unreachable). Read
   `.unresponsive_engines` before reading the row count — but an empty list does not clear them:
   only `parkiet`, `gpw`, `stooq` and `rdf` recognise a changed page and raise. `sii`, `dna rynkow`,
-  `biznesradar`, `bankier` and `placera` raise only on a bad HTTP status, so a redesign served as
-  200 reads as zero rows. A source that is suddenly always empty is suspect. See
+  `biznesradar`, `bankier`, `placera` and `di` raise only on a bad HTTP status, so a redesign
+  served as 200 reads as zero rows. A source that is suddenly always empty is suspect. See
   `references/categories.md`.
 - **A pinned engine that is not loaded runs the default search, and the API
   reports nothing wrong.** `engines=mojeek news` returns default-category rows (from
@@ -135,10 +142,9 @@ ranged query — it is the only place any of those failures is visible.
   `searx/search/processors/online.py`, so a skipped host costs no timeout and cannot fight the
   CAPTCHA/429 suspension clock, and the response names it in `unresponsive_engines` as
   `skipped: <pattern>`. Editing the value takes effect on the next container re-create
-  (`docker compose up -d core`). Current value (2026-12-09): `stooq.*,mojeek.*,rdf-przegladarka.ms.gov.pl`
-  — stooq by operator decision (the job path answers only over the operator's VPN), mojeek and the
-  KRS registry measured blocked from this egress. `tests/unit/test_hard_sites.py` reads the live
-  list, so the suite asserts the operator's current decision.
+  (`docker compose up -d core`). Current value (2026-12-31): `mojeek.*,rdf-przegladarka.ms.gov.pl`
+  — mojeek and the KRS registry measured blocked from this egress. `tests/unit/test_hard_sites.py`
+  reads the live list, so the suite asserts the operator's current decision.
 
 ## When to use this
 

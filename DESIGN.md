@@ -431,7 +431,7 @@ changes to the base file do not conflict.
   the override also bind-mounts the files below so worktree edits made after a build
   are live on recreation. Currently mounted —
   `searx/engines/`: `liferay_forum.py`, `sii.py`, `dna_rynkow.py`, `ksiazak.py`,
-  `aktienyheterna.py`, `placera.py` (fork-local; the last two in
+  `aktienyheterna.py`, `placera.py`, `di.py` (fork-local; the last three in
   `finance`/`finance sweden`), `stooq.py`, `biznesradar.py`, `bankier.py`,
   `parkiet.py`, `gpw.py` and `rdf.py` (fork-local, enabled in
   `finance`/`finance poland`; see `README.md`), `github.py` (an upstream engine patched fork-side to read

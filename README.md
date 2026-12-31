@@ -98,7 +98,7 @@ queries the Discourse instance at `discuss.lifecycle.com`, whose
 - **`paging` is off**: `/search.json` accepts `page` but returns the same set for
   page 0 and page 1.
 
-The other eleven fork-local engines are finance sources. Nine are per-company
+The other twelve fork-local engines are finance sources. Nine are per-company
 sources, and the trap each one documents in its own module docstring is a
 *measurement*, so read that before changing anything:
 
@@ -114,23 +114,25 @@ sources, and the trap each one documents in its own module docstring is a
 | `parkiet` (`!prt`) | parkiet.com `/szukaj/<terms>?page=<n>` | Rows are server-rendered `li.news-item` in `ul.news-list-page`; the term must live in the path (plain `/szukaj?q=...` 301s to `/`). Redesigned after 2026-11-08: the old `?ajax=1` JSON endpoint now returns the HTML page. A page without the `search_results` marker raises instead of reading as zero rows. |
 | `gpw` (`!gpw`) | gpw.pl `POST /ajaxindex.php` (the `/komunikaty` ESPI/EBI filter form) | The WAF **resets the connection for any UA containing "Mozilla"** and serves script UAs — the opposite of most sites. The body must be the raw repeated-keys form encoding: curl_cffi's own array encoding of the checkbox fields is answered 200 + a "Request Rejected" page. No match is a whitespace-only fragment; paging is `offset += 15`. |
 
-These nine, and `stooq` and `rdf` below, are in **both `finance` and a
+These nine, and `stooq`, `rdf` and `di` below, are in **both `finance` and a
 per-market subset** —
 not `general` or `news`. `finance` is the international/general finance category
 and the **union** of the subsets; `finance poland` holds `sii`, `dna rynkow`,
 `ksiazak`, `stooq`, `biznesradar`, `bankier`, `parkiet`, `gpw` and `rdf`, and
-`finance sweden` holds `aktienyheterna` and
-`placera`. A default search no longer runs them; request a category explicitly
+`finance sweden` holds `aktienyheterna`, `placera`
+and `di`. A default search no longer runs them; request a category explicitly
 (`-c finance` / `-c 'finance poland'` / `-c 'finance sweden'` or the tabs). The
 portfolio's DeGiro news pass asks for `finance poland` once per day for the
 highest-weight uncovered holding, and the two Avanza books ask
 `finance sweden` the same way, once per book per day.
 
-Both Swedish engines publish `dropped_rows`/`site_rows` through `engine_data`,
-as `sii` does: an empty answer with `site_rows` set means "nobody wrote about
-this name", and a missing `engine_data.<name>` key means the engine never ran.
+The filtered Swedish engines — `aktienyheterna` and `placera` — publish
+`dropped_rows`/`site_rows` through `engine_data`, as `sii` does: an empty
+answer with `site_rows` set means "nobody wrote about this name", and a
+missing `engine_data.<name>` key means the engine never ran. `di` publishes
+the site's own total as `engine_data.di.site_hits` instead.
 
-Two fork-local finance engines are not per-company sources. `stooq` (`!stq`)
+Three fork-local finance engines are not per-company sources. `stooq` (`!stq`)
 wraps stooq.com's `/search/`, which is a Polish **news** index of PAP items,
 not a ticker lookup (`/q/s/` matches symbols only); the page sits behind a
 SHA-256 proof-of-work gate plus a Google consent wall, both of which the
@@ -139,7 +141,19 @@ measurement. `rdf` (`!rdf`) is the Ministry of Justice financial-documents
 registry (KRS): a query is a KRS number and the rows are that entity's filed
 reports, not articles; a non-JS client can be answered an Incapsula
 interstitial, which the engine reports as a captcha state rather than as
-zero results.
+zero results. `di` (`!di`) is Dagens industri, a Swedish business newspaper:
+its search parameter is `query`, **not `q`** — `?q=` answers 200 with zero
+rows — and paging is a second endpoint, `/search/show-more-articles/?query=&page=N`
+HTML fragments, while `/search/?page=` is a no-op. The site does not rank
+near-misses in (a nonsense query returns zero rows), so instead of
+`dropped_rows`/`site_rows` the engine publishes the site's own total as
+`engine_data.di.site_hits`. di.se's robots.txt is disregarded project-wide by
+operator decision. A bare `di.se` in `SEARXNG_SKIP_HOSTS` skips the engine and
+the response reports `skipped: di.se`. `DI_USER`/`DI_PASSWORD` in
+`container/.env.prod` are parked credentials: the container engine stays
+anonymous because the container has no JS runtime for reCAPTCHA v3, while the
+trader portfolio provider reads the same credentials and fetches the article
+bodies through a browser session.
 
 **Status 2026-11-26** (`-c 'finance poland'`, `q=orlen`, 65 rows): `parkiet`
 was crashing on every query after a site redesign and has been rewritten;
@@ -147,7 +161,7 @@ was crashing on every query after a site redesign and has been rewritten;
 stooq.com itself is unreachable from this host. Both are site-side. Read
 `.unresponsive_engines` before trusting a short answer, but an empty list is
 not a clean bill: only `parkiet`, `gpw`, `stooq` and `rdf` raise on a page they
-do not recognise. `sii`, `dna rynkow`, `biznesradar`, `bankier` and `placera`
+do not recognise. `sii`, `dna rynkow`, `biznesradar`, `bankier`, `placera` and `di`
 raise only on a bad status, so a redesign served as 200 would read as zero rows.
 
 One engine mount is not fork-local: `github.py` is an **upstream** engine

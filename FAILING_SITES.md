@@ -42,7 +42,7 @@ and live queries against the deployed instance.
 
 | Site | Rule | State |
 |---|---|---|
-| di.se | `Disallow: /` for ClaudeBot, Claude-SearchBot, Claude-User, anthropic-ai | its RSS feed is used, an operator decision |
+| di.se | `Disallow: /` for ClaudeBot, Claude-SearchBot, Claude-User, anthropic-ai | answering as search engine `di` (`searx/engines/di.py`) plus its RSS feed; robots.txt is disregarded project-wide by operator decision. Skippable via `SEARXNG_SKIP_HOSTS`: a bare `di.se` pattern matches www.di.se and the response reports `skipped: di.se`; not on the list today. Subscription credentials DI_USER/DI_PASSWORD live in `container/.env.prod` — the container engine stays anonymous (no JS runtime to mint the reCAPTCHA v3 token) while the trader provider uses a browser session cookie |
 | VentureBeat, Ars Technica, Rest of World, Nikkei, Caixin | AI agents disallowed | not used |
 | mfn.se, privataaffarer.se | text-and-data-mining reservation | not search engines; mfn.se RSS is used |
 

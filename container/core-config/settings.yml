@@ -142,12 +142,12 @@ engines:
     shortcut: lf
     categories: it
     disabled: false
-  # The eleven finance engines below are in the `finance`, `finance poland` and
+  # The twelve finance engines below are in the `finance`, `finance poland` and
   # `finance sweden` tabs (see categories_as_tabs above). They do not run in
   # default general/news searches; request the category explicitly
   # (`-c 'finance poland'`, `-c 'finance sweden'`, `!finance_poland`, or the
   # portfolio jobs' categories='finance poland' / categories='finance sweden'
-  # calls). The first nine are Polish, the last two Swedish; `finance` is the
+  # calls). The first nine are Polish, the last three Swedish; `finance` is the
   # union and is what a question with no market in it should ask for. The
   # per-market split is what keeps each portfolio book stable: a new Swedish
   # engine joins `finance` and `finance sweden` and the Polish book does not
@@ -310,7 +310,7 @@ engines:
   # URL slug. No paging: &page=2, &p=2 and &offset=100 each return the same
   # 100-row page. The date comes from the slug (-YYYY-MM-DD editorial,
   # -YYYYMMDD wire) because the rendered date carries no year.
-  # Rejected Swedish candidates, so they are not rediscovered: mfn.se, di.se
+  # Rejected Swedish candidates, so they are not rediscovered: mfn.se
   # and privataaffarer.se (Bonnier - §15a TDM reservation) are an operator
   # decision; aktiespararna.se/sok?q= is the sii ?q= trap exactly (200,
   # 234,7xx bytes and the same five term hits for granges, swedbank AND a
@@ -321,6 +321,40 @@ engines:
     categories: [finance, finance sweden]
     shortcut: pla
     disabled: false
+  # Dagens industri (di.se) - Sweden's business daily (Bonnier), the paper of
+  # record for the Stockholm market, archive back to at least 1899 (a row
+  # dated 1899-12-30 measured on the sort=dateAsc page): the deep-history
+  # source of this set alongside placera. Not an upstream engine. Verified
+  # 2026-12-31.
+  # Server-rendered search: page 1 is /search/?query=<terms> (the form field
+  # is `query`; a `q=` parameter is silently ignored and yields 0 rows), 10
+  # rows per page; page N>1 reads the /search/show-more-articles/?query=<terms>
+  # &page=<N> fragment with the same news-item rows, and a page past the end
+  # answers 200 with a 0-byte body - zero rows, not an error. No sort
+  # parameter: the site default is dateDesc and sort=relevance clamps its
+  # paging (page=3 returned page 2's first row). The site does not pad with
+  # near-misses (nonsense query zzqxvv returns 0 rows), so there is no
+  # whole-word filter; its own total (search__total-hits, page 1 only) is
+  # published as engine_data site_hits.
+  # It stays anonymous: login (DI_USER/DI_PASSWORD, container/.env.prod) needs
+  # a reCAPTCHA v3 token the container cannot mint (no JS runtime), and
+  # anonymous search rows and counts are byte-identical logged-in.
+  # The Bonnier §15a TDM reservation in robots.txt is an operator decision:
+  # SearXNG engines never read robots.txt.
+  # SKIP LEVER: a bare `di.se` in SEARXNG_SKIP_HOSTS matches www.di.se; the
+  # engine then costs no request and the response names it `skipped: di.se`.
+  # Not on the list today and must not be added by default - anonymous search
+  # answers fully.
+  - name: di
+    engine: di
+    categories: [finance, finance sweden]
+    shortcut: di
+    disabled: false
+  # devicons (upstream, disabled) held the `di` shortcut, and the shortcut map
+  # is global: the collision exits the worker at startup. devicons keeps its
+  # engine and category, disabled as upstream, under `dvi`.
+  - name: devicons
+    shortcut: dvi
   # News: duckduckgo news, wikinews (default on), qwant news, bing news, yahoo
   # news and brave.news answer. Only bing news supports time_range, and SearXNG
   # drops an engine that does not when a range is set - so `-c news` + `time_range` ran ZERO engines and

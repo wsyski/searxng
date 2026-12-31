@@ -52,15 +52,17 @@ the real page.
 
 A crash or captcha state in `.unresponsive_engines` is the engine doing its job. But only
 `parkiet`, `gpw`, `stooq` and `rdf` check that the page is what they expect. `sii`, `dna rynkow`,
-`biznesradar`, `bankier` and `placera` raise only on a non-200 status, so a redesign served as
-200 makes them return **zero rows with nothing in `.unresponsive_engines`**. The WordPress REST
+`biznesradar`, `bankier`, `placera` and `di` raise only on a non-200 status, so a redesign served
+as 200 makes them return **zero rows with nothing in `.unresponsive_engines`**. The WordPress REST
 engines (`ksiazak`, `aktienyheterna`) crash on a non-JSON body. An engine that is suddenly
 empty for every query is broken until a manual probe says otherwise.
 
 `finance sweden` (new 2026-10-30) is the Swedish subset, added for the two Avanza books, which
 carry ~23 and ~17 Swedish names and had 23 RSS feeds but no way to ask "has anyone written about
-Gränges". It holds `aktienyheterna` (`!akn`) and `placera` (`!pla`), both also in `finance`, so
-`finance` is now the union of the two markets rather than a synonym for the Polish set. Measured
+Gränges". It holds `aktienyheterna` (`!akn`), `placera` (`!pla`) and `di` (`!di`), all also in
+`finance`, so `finance` is the union of the two markets rather than a synonym for the Polish set.
+`di` does not filter — its search returns no near-misses — and publishes the site's own total as
+`engine_data.di.site_hits` instead of `dropped_rows`/`site_rows`. Measured
 2026-10-30:
 
 ```
@@ -69,9 +71,10 @@ Gränges". It holds `aktienyheterna` (`!akn`) and `placera` (`!pla`), both also 
 -c 'finance sweden'  q=cloetta   ->  84 rows   placera 100 site, 19 dropped; aktienyheterna 3 site, 0 dropped
 ```
 
-Both engines publish `dropped_rows`/`site_rows` through `engine_data`, as `sii` does, so a JSON
-consumer can tell "the engine ran and found nothing" from "the engine did not run" — the
-`engine_data.<name>` key is absent in the second case. `granges` is the instructive query: both
+The two filtered engines — `aktienyheterna` and `placera` — publish `dropped_rows`/`site_rows`
+through `engine_data`, as `sii` does, so a JSON consumer can tell "the engine ran and found
+nothing" from "the engine did not run" — the `engine_data.<name>` key is absent in the second
+case; `di` publishes the site's own total as `engine_data.di.site_hits` instead. `granges` is the instructive query: both
 sources rank near-misses in (placera returns press releases about *grants*; aktienyheterna
 returns two Spendrups posts naming **Grängesberg**, a town), and both engines drop them, so
 aktienyheterna correctly answers zero for Gränges.

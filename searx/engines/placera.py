@@ -54,8 +54,9 @@ The engine identifies as ``SearXNG/1.0``, honestly and explicitly, like
 Two Swedish sources were considered and rejected, recorded so they are not
 rediscovered as candidates:
 
-- ``mfn.se``, ``di.se`` and ``privataaffarer.se`` (Bonnier: §15a TDM
-  reservation) — a decision for the operator, not for an engine author.
+- ``mfn.se`` and ``privataaffarer.se`` (Bonnier: §15a TDM reservation) — a
+  decision for the operator, not for an engine author. ``di.se``, the third
+  Bonnier candidate, is engine ``di`` (:py:mod:`searx.engines.di`).
 - ``aktiespararna.se/sok?q=`` — the sii ``?q=`` trap exactly: 200 for every
   query, 234,7xx bytes and the same five term occurrences for ``granges``,
   ``swedbank`` and a nonsense query, because the search is client-side and the
