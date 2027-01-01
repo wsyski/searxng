@@ -72,10 +72,9 @@ curl -s -G "$SX/search" --data-urlencode "q=cybersäkerhet bolag" \
   --data-urlencode "categories=finance sweden" --data-urlencode format=json
 ```
 
-`finance sweden` unions three Swedish engines: `di` (Dagens industri, archive to 1899, no
-near-miss filtering, publishes `engine_data.di.site_hits`), `placera` (Avanza's editorial
-site, archive to 2006) and `aktienyheterna` (Swedish stock news, WordPress REST API). The
-latter two keep a row only when every query term is a whole word in it, so query the sector
+`finance sweden` unions two Swedish engines: `di` (Dagens industri, archive to 1899, no
+near-miss filtering, publishes `engine_data.di.site_hits`) and `placera` (Avanza's editorial
+site, archive to 2006), which keeps a row only when every query term is a whole word in it, so query the sector
 word rather than a guessed company name.
 
 ## Always check `.unresponsive_engines`
@@ -113,7 +112,7 @@ ranged query — it is the only place any of those failures is visible.
   on every `sii` response including a zero one, so `engine_data.sii` being present is itself the
   statement "sii ran". `sxq` prints a stderr warning when the count is non-zero. An empty `sii`
   result is not proof that sii.org.pl has nothing — check the count before concluding it.
-- **The Swedish subset is `finance sweden`.** `aktienyheterna` (`!akn`, the WordPress REST API),
+- **The Swedish subset is `finance sweden`.** `aktienyheterna` (`!akn`, the WordPress REST API; inactive, its site serves a captcha),
   `placera` (`!pla`, Avanza's editorial site, archive back to 2006) and `di` (`!di`, Dagens
   industri, archive back to at least 1899) are in `finance` and `finance sweden`; the two Avanza
   books ask for the subset once a day. `aktienyheterna` and `placera` rank near-misses into their
@@ -122,8 +121,7 @@ ranged query — it is the only place any of those failures is visible.
   response. `di` does not filter — its search returns no near-misses — and publishes the site's
   own total as `engine_data.di.site_hits` instead: page 1 is `https://www.di.se/search/?query=`,
   later pages are `/search/show-more-articles/` fragments. di.se's robots.txt is disregarded
-  project-wide; a bare `di.se` in `SEARXNG_SKIP_HOSTS` skips the engine and the response reports
-  `skipped: di.se` (not on the list today). The engine stays anonymous, and its rows and counts
+  project-wide. The engine stays anonymous, and its rows and counts
   are the full anonymous answer. `granges` is the query that shows why the filtering matters: placera
   ranks in press releases about *grants* and board *changes*, and aktienyheterna's `search=granges`
   returns two Spendrups posts naming **Grängesberg** — a town, not the company. Unfiltered,
@@ -152,15 +150,11 @@ ranged query — it is the only place any of those failures is visible.
   `unknown_engines` was empty because no *engine* was pinned. **The response now names it** —
   `unknown_categories` in the JSON (fork-side, 2026-10-30). `sxq` reports it on stderr, under
   `--json` too.
-- **Hosts on the skip list send no request at all.** `SEARXNG_SKIP_HOSTS` in `container/.env` is a
-  comma-separated glob list: a bare domain matches that host and its subdomains, `*` is fnmatch, and
-  one pattern stops every engine on that host. The check runs before dispatch in
-  `searx/search/processors/online.py`, so a skipped host costs no timeout and cannot fight the
-  CAPTCHA/429 suspension clock, and the response names it in `unresponsive_engines` as
-  `skipped: <pattern>`. Editing the value takes effect on the next container re-create
-  (`docker compose up -d core`). Current value (2026-12-31): `mojeek.*,rdf-przegladarka.ms.gov.pl`
-  — mojeek and the KRS registry measured blocked from this egress. `tests/unit/test_hard_sites.py`
-  reads the live list, so the suite asserts the operator's current decision.
+- **An engine is switched in `container/core-config/settings.yml` only.** `inactive: true` keeps
+  it from loading, for a site that blocks this egress (`rdf`, `aktienyheterna`, mojeek): a pin to
+  it runs the default search and is named in `unknown_engines`. `disabled: true` only takes it out
+  of the default set; a pin still runs it. A change needs a container re-create
+  (`bin/deploy-docker.sh`).
 
 ## When to use this
 

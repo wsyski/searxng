@@ -16,11 +16,11 @@ sxq orlen -c 'finance poland'
 Returns SII's *Spółka tygodnia* note on ORLEN, plus a Książak note that mentions ORLEN inside
 its body (the company is **not** in that title — WordPress `search` matches body text).
 
-The `finance poland` category fans out to all nine Polish finance engines; SearXNG runs them
+The `finance poland` category fans out to the eight active Polish finance engines; SearXNG runs them
 concurrently and caches. The engines are in `finance` and `finance poland` only, so a default
 general/news query does not reach them.
 
-For a Swedish name use `-c 'finance sweden'` (`aktienyheterna`, `placera`, `di`), which
+For a Swedish name use `-c 'finance sweden'` (`placera` and `di`; `aktienyheterna` is inactive), which
 the Avanza books ask for the same way. `-c finance` is the union of both markets and is
 the right ask when the question names no market.
 

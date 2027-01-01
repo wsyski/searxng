@@ -40,7 +40,7 @@ Re-measured 2026-11-26, `-c 'finance poland'` + `q=orlen`: **65 rows** — `bizn
 | Engine | State 2026-11-26 | Meaning |
 |---|---|---|
 | `parkiet` | `unexpected crash` → **fixed** | parkiet.com was redesigned after 2026-11-08: the `?ajax=1` JSON endpoint now returns the full HTML page. The engine now parses the page and raises on a page without the `search_results` marker. |
-| `rdf` | `CAPTCHA`, then `Suspended: CAPTCHA` | Incapsula interstitial for this egress IP, KRS-number queries included. Site-side; the suspension lifts on its own. |
+| `rdf` | `CAPTCHA`, then `Suspended: CAPTCHA` | Incapsula interstitial for this egress IP, KRS-number queries included. Site-side; the engine is `inactive`. |
 | `stooq` | `timeout` | stooq.com did not answer a plain `curl` from the host within 30 s either — an outage, not the engine. |
 
 Re-measured 2026-12-09: `stooq` answered end to end — `engines=stooq` + `q=CDPROJEKT` returned
@@ -59,7 +59,7 @@ empty for every query is broken until a manual probe says otherwise.
 
 `finance sweden` (new 2026-10-30) is the Swedish subset, added for the two Avanza books, which
 carry ~23 and ~17 Swedish names and had 23 RSS feeds but no way to ask "has anyone written about
-Gränges". It holds `aktienyheterna` (`!akn`), `placera` (`!pla`) and `di` (`!di`), all also in
+Gränges". It holds `aktienyheterna` (`!akn`, inactive: its site serves a captcha), `placera` (`!pla`) and `di` (`!di`), all also in
 `finance`, so `finance` is the union of the two markets rather than a synonym for the Polish set.
 `di` does not filter — its search returns no near-misses — and publishes the site's own total as
 `engine_data.di.site_hits` instead of `dropped_rows`/`site_rows`. Measured
@@ -82,8 +82,7 @@ aktienyheterna correctly answers zero for Gränges.
 ## stooq
 
 `stooq` (`!stq`) is registered in **both** `finance` and `finance poland` and is **enabled** in the
-deployed config, but its hosts sit on `SEARXNG_SKIP_HOSTS` (operator decision, 2026-12-09), so a
-request skips before dispatch and reports `skipped: stooq.*`; unlisted, either category calls it
+deployed config: either category calls it
 and `-c news` and default general queries do not. It wraps stooq.com's
 `/search/`, a PAP **news** index — not ticker lookup, which is `/q/s/` and exact-symbol only. The
 page is behind a SHA-256 proof-of-work gate and a Google consent wall; the engine clears both.

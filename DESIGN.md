@@ -433,7 +433,7 @@ changes to the base file do not conflict.
   `searx/engines/`: `liferay_forum.py`, `sii.py`, `dna_rynkow.py`, `ksiazak.py`,
   `aktienyheterna.py`, `placera.py`, `di.py` (fork-local; the last three in
   `finance`/`finance sweden`), `stooq.py`, `biznesradar.py`, `bankier.py`,
-  `parkiet.py`, `gpw.py` and `rdf.py` (fork-local, enabled in
+  `parkiet.py`, `gpw.py` and `rdf.py` (fork-local, in
   `finance`/`finance poland`; see `README.md`), `github.py` (an upstream engine patched fork-side to read
   the GitHub token from the environment), `bing_news.py` (upstream, patched fork-side to
   set `publishedDate` from Bing's localized age label, which upstream leaves in `metadata`
@@ -447,11 +447,12 @@ changes to the base file do not conflict.
   blocked-rate-limit.html raised as "too many requests" so the engine is suspended) and
   `qwant.py` (upstream engine patched fork-side: qwant news skips a locale it has no
   region for instead of answering en_US news unrelated to the query, measured 2026-12-09);
-  plus four core files — `searx/webadapter.py`, `searx/webutils.py` and
-  `searx/search/models.py` for the JSON response fields, and
-  `searx/search/processors/online.py` for the `SEARXNG_SKIP_HOSTS` skip list
-  (`container/.env`): a skipped host sends no request and reports
-  `skipped: <pattern>` in `.unresponsive_engines`.
+  plus three core files — `searx/webadapter.py`, `searx/webutils.py` and
+  `searx/search/models.py` for the JSON response fields.
+- **`container/core-config/settings.yml` is the only switch for an engine.** A site that
+  blocks this egress gets `inactive: true` with the reason beside it: the engine does not
+  load, and a pin to it is named in `unknown_engines`. `disabled: true` only takes an
+  engine out of the default set; a request that pins it still runs it.
 
   **Do not check a mount with `grep` on the mounted file.** That is what this
   file used to recommend

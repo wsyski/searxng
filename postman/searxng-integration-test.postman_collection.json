@@ -2275,7 +2275,7 @@
                 }
               ]
             },
-            "description": "The engine is in finance and financeSweden (unit test_the_engine_is_in_the_swedish_finance_categories). aktienyheterna may answer access denied — the category test does not require an empty unresponsive list."
+            "description": "The engine is in finance and financeSweden (unit test_the_engine_is_in_the_swedish_finance_categories). The category test does not require an empty unresponsive list."
           }
         }
       ]

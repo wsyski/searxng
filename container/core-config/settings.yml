@@ -265,12 +265,13 @@ engines:
   # financial-documents registry for KRS entities; Angular SPA, results via
   # POST services/rdf/.../dokumenty/wyszukiwanie with an AES-encrypted nrKRS.
   # Off: the site answers this egress with HTTP 403 from Incapsula
-  # (2026-12-09), so the engine has no rows to give.
+  # (2026-12-09), so the engine has no rows to give. `inactive`, not
+  # `disabled`: a disabled engine still runs when a request pins it.
   - name: rdf
     engine: rdf
     shortcut: rdf
     categories: [finance, finance poland]
-    disabled: true
+    inactive: true
   # --- Swedish subset (`finance` + `finance sweden`) ---------------------------
   # Added 2026-10-30 for the two Avanza books (23 and 17 Swedish names), which
   # had 23 RSS feeds and no way to ask "has anyone written about Gränges".
@@ -290,11 +291,13 @@ engines:
   # Do NOT switch this to the HTML ?s= page for looking more productive: a
   # nonsense query already returns 5 /blog/ links there (sidebar furniture), so
   # granges 7 and swedbank 15 are the same REST yield plus a fixed noise floor.
+  # Off: the site puts a captcha in front of every request from this egress and
+  # answers 403 (2027-01-01).
   - name: aktienyheterna
     engine: aktienyheterna
     categories: [finance, finance sweden]
     shortcut: akn
-    disabled: false
+    inactive: true
   # Placera (placera.se) - Avanza's editorial site: /nyheter, /analys and the
   # /pressmeddelanden wire, archive back to 2006. The one Swedish source here
   # that can answer "has anyone EVER written about this holding". Not an
@@ -341,10 +344,6 @@ engines:
   # anonymous search rows and counts are byte-identical logged-in.
   # The Bonnier §15a TDM reservation in robots.txt is an operator decision:
   # SearXNG engines never read robots.txt.
-  # SKIP LEVER: a bare `di.se` in SEARXNG_SKIP_HOSTS matches www.di.se; the
-  # engine then costs no request and the response names it `skipped: di.se`.
-  # Not on the list today and must not be added by default - anonymous search
-  # answers fully.
   - name: di
     engine: di
     categories: [finance, finance sweden]

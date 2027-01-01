@@ -126,6 +126,10 @@ portfolio's DeGiro news pass asks for `finance poland` once per day for the
 highest-weight uncovered holding, and the two Avanza books ask
 `finance sweden` the same way, once per book per day.
 
+`rdf` and `aktienyheterna` are `inactive: true` in `container/core-config/settings.yml`:
+their sites answer this egress with a captcha. That file is the only switch for an
+engine. `inactive` keeps it from loading; a `disabled` one still runs when pinned.
+
 The filtered Swedish engines — `aktienyheterna` and `placera` — publish
 `dropped_rows`/`site_rows` through `engine_data`, as `sii` does: an empty
 answer with `site_rows` set means "nobody wrote about this name", and a
@@ -148,12 +152,9 @@ HTML fragments, while `/search/?page=` is a no-op. The site does not rank
 near-misses in (a nonsense query returns zero rows), so instead of
 `dropped_rows`/`site_rows` the engine publishes the site's own total as
 `engine_data.di.site_hits`. di.se's robots.txt is disregarded project-wide by
-operator decision. A bare `di.se` in `SEARXNG_SKIP_HOSTS` skips the engine and
-the response reports `skipped: di.se`. `DI_USER`/`DI_PASSWORD` in
+operator decision. `DI_USER`/`DI_PASSWORD` in
 `container/.env.prod` are parked credentials: the container engine stays
-anonymous because the container has no JS runtime for reCAPTCHA v3, while the
-trader portfolio provider reads the same credentials and fetches the article
-bodies through a browser session.
+anonymous because the container has no JS runtime for reCAPTCHA v3.
 
 **Status 2026-11-26** (`-c 'finance poland'`, `q=orlen`, 65 rows): `parkiet`
 was crashing on every query after a site redesign and has been rewritten;

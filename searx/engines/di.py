@@ -93,13 +93,6 @@ logged-in vs anonymous: the engine stays **anonymous** and does not read
 ``DI_USER``/``DI_PASSWORD``. The session is exercised where it works — a
 browser — not here.
 
-**Skip lever.** di.se is skippable the way stooq and mojeek are: a bare-domain
-pattern ``di.se`` in ``SEARXNG_SKIP_HOSTS`` matches ``www.di.se``
-(:py:func:`searx.search.processors.online.skipped_pattern`), the engine then
-costs no request and the response names it ``skipped: di.se``. It is not on
-the list today (``container/.env``: ``mojeek.*,rdf-przegladarka.ms.gov.pl``)
-and must not be added by default — anonymous search answers fully.
-
 :py:mod:`searx.engines.placera`'s docstring lists di.se among the rejected
 Bonnier candidates (§15a TDM reservation); the operator has since decided
 otherwise.

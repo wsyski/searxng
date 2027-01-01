@@ -18,19 +18,16 @@ Every assertion pins something measured on the live site on 2026-12-31:
   none, and the ``<time datetime>`` carries a +01:00 or +02:00 offset.
 """
 
-import os
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import searx.engines
 from searx.exceptions import SearxEngineResponseException
 from searx.result_types import LegacyResult
 from searx.search.processors import OnlineParamTypes
-from searx.search.processors.online import skipped_pattern
 from tests import SearxTestCase
-from tests.unit.test_hard_sites import configured_skip_list
 
 
 def _rows(results):
@@ -302,21 +299,9 @@ class DiHitsTests(_DiTestCase):
 
 
 class DiLiveTests(_DiTestCase):
-    """The live probe, gated on the skip list alone.
-
-    tests/unit/test_hard_sites.py gates its probes behind
-    ``SEARXNG_LIVE_TESTS=1``; this one does not — the gate is
-    ``SEARXNG_SKIP_HOSTS`` itself: di.se is not on the list today
-    (container/.env), so the probe runs, and a bare ``di.se`` entry would
-    skip it without a request.
-    """
+    """The live probe. It always runs, unlike tests/unit/test_hard_sites.py's."""
 
     def test_the_live_site_answers_with_rows(self):
-        patterns = configured_skip_list()
-        with patch.dict(os.environ, {"SEARXNG_SKIP_HOSTS": patterns}, clear=False):
-            if skipped_pattern("www.di.se"):
-                self.skipTest("di.se is on the skip list: " + patterns)
-
         url = "https://www.di.se/search/?query=saab"
         # The Engine type-hint class does not declare `headers`; at runtime
         # the engine is the module, which does.
