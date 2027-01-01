@@ -1879,6 +1879,406 @@
           }
         }
       ]
+    },
+    {
+      "name": "Fork engine: di (di.se)",
+      "description": "searx/engines/di.py over /search/?query=<terms>: Dagens industri news search, anonymous by design - the engine never reads DI_USER/DI_PASSWORD (login needs a reCAPTCHA v3 token the container cannot mint, and anonymous rows and counts are byte-identical logged-in). The form field is query; a q= parameter is silently ignored and yields 0 rows. Page 1 is the search path; page N>1 reads the show-more-articles fragment, which carries the same news-item rows. The site does not pad with near-misses, so a no-match query is a 200 with zero rows, not an error. Measured 2026-12-31 (unit) and 2027-01-01 (live): 10 rows per page.",
+      "item": [
+        {
+          "name": "DI: search answers with di.se articles (saab)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs = body.results || [];",
+                  "console.log(rs.length + ' result(s), unresponsive: ' + JSON.stringify(body.unresponsive_engines || []));",
+                  "pm.test('The engine answered', () => {",
+                  "  pm.expect(rs, 'empty result with no unresponsive_engines').to.have.length.above(0);",
+                  "});",
+                  "pm.test('Results are di.se article URLs', () => {",
+                  "  const bad = rs.filter(r => !/^https:\\/\\/www\\.di\\.se\\//.test(r.url || '')).map(r => (r||{}).url);",
+                  "  pm.expect(bad, 'not a di.se URL: ' + JSON.stringify(bad.slice(0,3))).to.have.lengthOf(0);",
+                  "});",
+                  "pm.test('Page 1 carries at most the site\\'s 10 rows', () => pm.expect(rs).to.have.lengthOf.at.most(10));",
+                  "pm.test('Published dates arrive parsed', () => {",
+                  "  pm.expect(rs.filter(r => r.publishedDate).length, 'no result carried a publishedDate').to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&engines=di&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "query= is honoured (the engine builds /search/?query=saab): di.se rows with parsed dates."
+          }
+        },
+        {
+          "name": "DI: page 2 is a different page (saab, pageno=2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs2 = body.results || [];",
+                  "console.log(rs2.length + ' result(s) on page 2, first: ' + ((rs2[0]||{}).url));",
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Page 2 is full', () => pm.expect(rs2, 'page 2 empty').to.have.lengthOf(10));",
+                  "pm.test('Page 2 shares no result with page 1', function (done) {",
+                  "  pm.sendRequest(",
+                  "    { url: pm.variables.replaceIn('{{searxngUrl}}/search?q=saab&engines=di&pageno=1&format=json'),",
+                  "      method: 'GET' },",
+                  "    function (err, res) {",
+                  "      if (err) { return done(err); }",
+                  "      const first = (res.json().results || []).map(r => r.url);",
+                  "      const second = rs2.map(r => r.url);",
+                  "      const overlap = second.filter(u => first.includes(u));",
+                  "      console.log('overlap: ' + overlap.length + ' of ' + second.length);",
+                  "      pm.expect(overlap, 'page 2 repeats page 1').to.have.lengthOf(0);",
+                  "      done();",
+                  "    });",
+                  "});",
+                  "pm.test('The fragment publishes no total', () => pm.expect(body.engine_data || {}, 'fragment carried engine_data').to.eql({}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&engines=di&pageno=2&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "pageno",
+                  "value": "2"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "Page N>1 reads the show-more-articles fragment; measured 2027-01-01 it shares no URL with page 1."
+          }
+        },
+        {
+          "name": "DI: no-match query is zero rows, not an error (zzqxvv)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs = body.results || [];",
+                  "console.log(rs.length + ' result(s), unresponsive: ' + JSON.stringify(body.unresponsive_engines || []));",
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('A no-match query answers zero rows', () => pm.expect(rs, 'no-match produced rows').to.have.lengthOf(0));",
+                  "pm.test('No engine failed', () => pm.expect(body.unresponsive_engines || [], JSON.stringify(body.unresponsive_engines)).to.have.lengthOf(0));",
+                  "pm.test('The zero-hit page publishes the site\\'s own 0', () => pm.expect((body.engine_data || {}).di || {}, 'no engine_data.di').to.have.property('site_hits', '0'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=zzqxvv&engines=di&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "zzqxvv"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "The site does not pad: a nonsense query is a 200 with zero rows (the zero-hit page carries the site's own 0), not an error."
+          }
+        },
+        {
+          "name": "DI: page 1 publishes the site's own total (saab)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const ed = (body.engine_data || {}).di || {};",
+                  "console.log('site_hits: ' + ed.site_hits);",
+                  "pm.test('Page 1 carries the site\\'s own total', () => pm.expect(ed, 'no engine_data.di').to.have.property('site_hits'));",
+                  "pm.test('The total is the site\\'s digit count', () => pm.expect(String(ed.site_hits)).to.match(/^\\d+$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&engines=di&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "engine_data.di.site_hits is the site's own count (search__total-hits), page 1 only."
+          }
+        },
+        {
+          "name": "DI: a page past the end is zero rows, not an error (saab, pageno=9999)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs = body.results || [];",
+                  "console.log(rs.length + ' result(s), unresponsive: ' + JSON.stringify(body.unresponsive_engines || []));",
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('A page past the end answers zero rows', () => pm.expect(rs, 'past-end produced rows').to.have.lengthOf(0));",
+                  "pm.test('No engine failed', () => pm.expect(body.unresponsive_engines || [], JSON.stringify(body.unresponsive_engines)).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&engines=di&pageno=9999&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "pageno",
+                  "value": "9999"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "The show-more fragment past the end answers 200 with a 0-byte body: zero rows, not an error (unit test_a_zero_byte_body_is_zero_rows_not_an_error)."
+          }
+        },
+        {
+          "name": "DI: rows carry parsed dates and byline authors (saab)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs = body.results || [];",
+                  "console.log('dated: ' + rs.filter(r => r.publishedDate).length + '/' + rs.length + ', authored: ' + rs.filter(r => r.author).length);",
+                  "pm.test('Every row carries a publishedDate', () => pm.expect(rs.filter(r => r.publishedDate).length, 'rows without publishedDate: ' + JSON.stringify(rs.map(r => r.url).slice(0, 3))).to.equal(rs.length));",
+                  "pm.test('At least one row carries its byline author', () => pm.expect(rs.filter(r => r.author).length, 'no author on any row').to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&engines=di&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "The <time datetime> attribute becomes publishedDate (+01:00/+02:00 offsets); news-item-left__byline becomes author, which older rows lack."
+          }
+        },
+        {
+          "name": "DI: reserved characters survive encoding (AT&T C#)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('The response parses', () => pm.expect(body.results, 'no results array').to.be.an('array'));",
+                  "pm.test('No engine failed', () => pm.expect(body.unresponsive_engines || [], JSON.stringify(body.unresponsive_engines)).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=AT%26T%20C%23&engines=di&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "AT&T C#"
+                },
+                {
+                  "key": "engines",
+                  "value": "di"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "The engine URL-encodes the term (query=AT%26T+C%23); a raw f-string would turn AT&T into query=AT plus a stray T parameter (unit test_request_encodes_reserved_characters)."
+          }
+        },
+        {
+          "name": "DI: answers the financeSweden category (saab)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const rs = (body.results || []).filter(r => (r.engines || []).includes('di'));",
+                  "console.log(rs.length + ' di row(s) in the category, unresponsive: ' + JSON.stringify(body.unresponsive_engines || []));",
+                  "pm.test('The category answers with di rows', () => pm.expect(rs, 'no di rows in financeSweden').to.have.length.above(0));",
+                  "pm.test('di rows are di.se URLs', () => pm.expect(rs.every(r => /^https:\\/\\/www\\.di\\.se\\//.test(r.url || '')), 'bad di URL').to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{searxngUrl}}/search?q=saab&categories=finance%20sweden&format=json",
+              "host": [
+                "{{searxngUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "saab"
+                },
+                {
+                  "key": "categories",
+                  "value": "finance sweden"
+                },
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "The engine is in finance and financeSweden (unit test_the_engine_is_in_the_swedish_finance_categories). aktienyheterna may answer access denied — the category test does not require an empty unresponsive list."
+          }
+        }
+      ]
     }
   ],
   "variable": [

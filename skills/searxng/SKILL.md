@@ -61,6 +61,23 @@ curl -s -G "$SX/search" --data-urlencode "q=<query>" --data-urlencode format=jso
 
 Always `-G --data-urlencode`, so spaces and `&` survive.
 
+The finance categories are called with `categories=`: `finance` is the union of both markets,
+`finance poland` the Polish set, `finance sweden` the Swedish one. Finding Swedish companies
+works off the Swedish subset — to find, say, cybersecurity companies in Sweden, query the
+sector in Swedish:
+
+```bash
+sxq "cybersäkerhet bolag" -c 'finance sweden'
+curl -s -G "$SX/search" --data-urlencode "q=cybersäkerhet bolag" \
+  --data-urlencode "categories=finance sweden" --data-urlencode format=json
+```
+
+`finance sweden` unions three Swedish engines: `di` (Dagens industri, archive to 1899, no
+near-miss filtering, publishes `engine_data.di.site_hits`), `placera` (Avanza's editorial
+site, archive to 2006) and `aktienyheterna` (Swedish stock news, WordPress REST API). The
+latter two keep a row only when every query term is a whole word in it, so query the sector
+word rather than a guessed company name.
+
 ## Always check `.unresponsive_engines`
 
 An empty `.results` **with entries there** means the engines failed or were blocked — not that
@@ -106,9 +123,8 @@ ranged query — it is the only place any of those failures is visible.
   own total as `engine_data.di.site_hits` instead: page 1 is `https://www.di.se/search/?query=`,
   later pages are `/search/show-more-articles/` fragments. di.se's robots.txt is disregarded
   project-wide; a bare `di.se` in `SEARXNG_SKIP_HOSTS` skips the engine and the response reports
-  `skipped: di.se` (not on the list today). Its subscription (DI_USER/DI_PASSWORD) is parked in
-  `container/.env.prod`; the engine stays anonymous, and anonymous rows and counts are
-  byte-identical logged-in. `granges` is the query that shows why the filtering matters: placera
+  `skipped: di.se` (not on the list today). The engine stays anonymous, and its rows and counts
+  are the full anonymous answer. `granges` is the query that shows why the filtering matters: placera
   ranks in press releases about *grants* and board *changes*, and aktienyheterna's `search=granges`
   returns two Spendrups posts naming **Grängesberg** — a town, not the company. Unfiltered,
   "has anyone written about Gränges" is answered "yes, twice". So read `site_rows` before reading
