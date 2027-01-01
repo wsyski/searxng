@@ -121,7 +121,9 @@ and the **union** of the subsets; `finance poland` holds `sii`, `dna rynkow`,
 `ksiazak`, `stooq`, `biznesradar`, `bankier`, `parkiet`, `gpw` and `rdf`, and
 `finance sweden` holds `aktienyheterna`, `placera`
 and `di`. A default search no longer runs them; request a category explicitly
-(`-c finance` / `-c 'finance poland'` / `-c 'finance sweden'` or the tabs). The
+(`-c finance` / `-c 'finance poland'` / `-c 'finance sweden'` or the tabs).
+`finance poland frequent` is the part of the Polish set that takes a query per
+company (not `sii`, which answers 429 after a few); the trader's rating jobs ask it. The
 portfolio's DeGiro news pass asks for `finance poland` once per day for the
 highest-weight uncovered holding, and the two Avanza books ask
 `finance sweden` the same way, once per book per day.

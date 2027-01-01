@@ -50,7 +50,7 @@ sxq kghm -c news
 hit there names its company.
 
 `stooq` is **not** in `news` either; it is in `finance` only, and its content is PAP news.
-`sxq kghm -c 'finance poland'` includes it.
+It is `inactive`, so no category includes it.
 
 **`--time-range` works on a news query now** (as of 2026-10-15; this paragraph used to say the
 opposite). `-c news --time-range week` used to return zero with an empty

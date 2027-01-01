@@ -153,6 +153,9 @@ engines:
   # engine joins `finance` and `finance sweden` and the Polish book does not
   # change, which is the whole reason the DeGiro job asks for the subset rather
   # than for `finance`.
+  # `finance poland frequent` is the part of `finance poland` that takes a query per
+  # company: the trader's rating jobs ask it for every Polish stock. SII answers 429
+  # after two or three queries, so it stays out. It is not a tab.
   # A category this instance does not have selects no engine, so the DEFAULT
   # general search runs in its place - a misspelled `categories=finance-polnd`
   # answered 36 rows from mwmbl/duckduckgo web/yahoo. That fallback is upstream
@@ -229,7 +232,7 @@ engines:
   - name: biznesradar
     engine: biznesradar
     shortcut: brz
-    categories: [finance, finance poland]
+    categories: [finance, finance poland, finance poland frequent]
     disabled: false
   # Bankier (bankier.pl) - full-text news search /wyszukiwarka?qt=<terms>.
   # The parameter is `qt`: ?q=/ ?kw= answer 200 with one identical
@@ -237,7 +240,7 @@ engines:
   - name: bankier
     engine: bankier
     shortcut: bnk
-    categories: [finance, finance poland]
+    categories: [finance, finance poland, finance poland frequent]
     disabled: false
   # Parkiet (parkiet.com) - Bloomberg Polska daily. /szukaj/<terms>?page=<n>
   # server-renders the rows (li.news-item in ul.news-list-page); the old
@@ -247,7 +250,7 @@ engines:
   - name: parkiet
     engine: parkiet
     shortcut: prt
-    categories: [finance, finance poland]
+    categories: [finance, finance poland, finance poland frequent]
     disabled: false
   # GPW (gpw.pl) - Warsaw Stock Exchange: company reports ESPI/EBI
   # (raporty biezace i okresowe). A query is a company: name, ticker or ISIN.
@@ -258,7 +261,7 @@ engines:
   - name: gpw
     engine: gpw
     shortcut: gpw
-    categories: [finance, finance poland]
+    categories: [finance, finance poland, finance poland frequent]
     disabled: false
   # --- State registries -------------------------------------------------------
   # Not company-news sources: document registries, same categories by

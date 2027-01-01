@@ -23,6 +23,9 @@ to contribute to `general`; since 2026-10-24 it is `finance` only.
 
 ## finance, finance poland and finance sweden
 
+`finance poland frequent` is the part of `finance poland` that takes a query per company: use it
+to sweep many Polish names. `sii` stays out, it answers 429 after a few queries. Not a tab.
+
 `sii`, `dna rynkow`, `ksiazak` and `stooq` moved out of `general`/`news` into **both** `finance`
 (international/general finance) and `finance poland` (the Polish subset). They run only when one
 of those categories is requested (`-c finance`, `-c 'finance poland'`, the tabs, or the portfolio
