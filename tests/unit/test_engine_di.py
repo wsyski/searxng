@@ -28,6 +28,7 @@ from searx.exceptions import SearxEngineResponseException
 from searx.result_types import LegacyResult
 from searx.search.processors import OnlineParamTypes
 from tests import SearxTestCase
+from tests.switched_off import switched_off
 
 
 def _rows(results):
@@ -299,9 +300,11 @@ class DiHitsTests(_DiTestCase):
 
 
 class DiLiveTests(_DiTestCase):
-    """The live probe. It always runs, unlike tests/unit/test_hard_sites.py's."""
+    """The live probe. It runs whenever ``di`` is on in the deployed settings.yml."""
 
     def test_the_live_site_answers_with_rows(self):
+        if "di" in switched_off():
+            self.skipTest("di is switched off in container/core-config/settings.yml")
         url = "https://www.di.se/search/?query=saab"
         # The Engine type-hint class does not declare `headers`; at runtime
         # the engine is the module, which does.

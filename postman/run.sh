@@ -14,7 +14,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-args=()
+# Requests for an engine switched off in container/core-config/settings.yml are skipped.
+engines_off="$("$here/../local/py3/bin/python" "$here/../tests/switched_off.py")"
+
+args=(--env-var "enginesOff=$engines_off")
 [[ -z "${SEARXNG_URL:-}" ]] || args+=(--env-var "searxngUrl=$SEARXNG_URL")
 
 exec newman run \

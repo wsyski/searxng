@@ -682,6 +682,10 @@ changes to the base file do not conflict.
   `SEARXNG_URL=http://127.0.0.1:8888 ./postman/run.sh`. The collection checks
   `/config`, direct JSON search, news, images, and strict safesearch. Run it
   after changing `container/core-config/settings.yml` or rebuilding and deploying the local image.
+- **An engine switched off in `settings.yml` is skipped by the live tests, not failed.**
+  `tests/switched_off.py` lists every `inactive` or `disabled` engine; the live unit
+  tests read it, and `postman/run.sh` passes it on as `enginesOff`. The list comes from
+  the file, not from `/config`, so an engine that is on but missing its bind mount still fails.
 - **`test.robot` needs a real `firefox` binary on PATH, not a packaging
   wrapper.** Two host facts make it fail in ways that name neither cause nor fix:
   - Ubuntu's `/usr/bin/firefox` is a **snap shim** — a shell script. Selenium's

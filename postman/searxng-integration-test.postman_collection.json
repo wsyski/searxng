@@ -26,6 +26,14 @@
           "if (!/^https?:\\/\\/\\S+$/.test(value)) {",
           "  console.warn(varName + ' resolves to ' + JSON.stringify(value) + ', which is not a URL; skipping. Define it as a collection variable, or select an environment that has it.');",
           "  pm.execution.skipRequest();",
+          "}",
+          "",
+          "// enginesOff comes from postman/run.sh: the engines switched off in settings.yml.",
+          "const enginesOff = (pm.variables.get('enginesOff') || '').split(',');",
+          "const pinned = pm.variables.replaceIn(pm.request.url.query.get('engines') || '');",
+          "if (pinned && enginesOff.includes(decodeURIComponent(pinned.replace(/\\+/g, ' ')))) {",
+          "  console.warn(pinned + ' is switched off in settings.yml; skipping.');",
+          "  pm.execution.skipRequest();",
           "}"
         ]
       }
@@ -66,12 +74,14 @@
               "    // no error, no warning, and a search naming it returns zero results, which",
               "    // reads as 'nothing found' rather than 'misconfigured'. That failure mode",
               "    // cost real time while adding these three engines, so it is pinned here.",
-              "    pm.test('The three fork-local analyst engines are registered and enabled', () => {",
+              "    pm.test('The three fork-local analyst engines are registered and enabled unless switched off', () => {",
+              "      const enginesOff = (pm.variables.get('enginesOff') || '').split(',');",
+              "      const expected = ['sii', 'dna rynkow', 'ksiazak'].filter(n => !enginesOff.includes(n));",
               "      const byName = {};",
               "      (cfg.engines || []).forEach(e => { if (e && e.name) byName[e.name] = e; });",
-              "      const missing = ['sii', 'dna rynkow', 'ksiazak'].filter(n => !byName[n]);",
+              "      const missing = expected.filter(n => !byName[n]);",
               "      pm.expect(missing, 'absent from /config - is the bind mount in container/docker-compose.override.yml present?').to.have.lengthOf(0);",
-              "      const off = ['sii', 'dna rynkow', 'ksiazak'].filter(n => !byName[n].enabled);",
+              "      const off = expected.filter(n => !byName[n].enabled);",
               "      pm.expect(off, 'registered but disabled in container/core-config/settings.yml').to.have.lengthOf(0);",
               "    });"
             ]
@@ -2236,6 +2246,19 @@
         {
           "name": "DI: answers the financeSweden category (saab)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const enginesOff = (pm.variables.get('enginesOff') || '').split(',');",
+                  "if (enginesOff.includes('di')) {",
+                  "  console.warn('di is switched off in settings.yml; skipping.');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
