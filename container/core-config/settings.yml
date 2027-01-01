@@ -213,11 +213,13 @@ engines:
   #   categories='finance poland'&format=json     (API)
   # Measured 2026-10-24 and 2026-11-08; see searx/engines/stooq.py for the
   # full measurement.
+  # Off: stooq.com does not answer this host without the VPN (connect timeout,
+  # 2027-01-01).
   - name: stooq
     engine: stooq
     shortcut: stq
     categories: [finance, finance poland]
-    disabled: false
+    inactive: true
   # Biznesradar (biznesradar.pl) - GPW quote portal; /wiadomosci/<SLUG or
   # TICKER> is one company's aggregated news page, server-rendered. Tickers
   # 301 to the canonical slug (PKN -> ORLEN); unknown symbols are 404 = zero

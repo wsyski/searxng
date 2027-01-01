@@ -126,8 +126,9 @@ portfolio's DeGiro news pass asks for `finance poland` once per day for the
 highest-weight uncovered holding, and the two Avanza books ask
 `finance sweden` the same way, once per book per day.
 
-`rdf` is `inactive: true` in `container/core-config/settings.yml`: its site answers
-this egress with a captcha. That file is the only switch for an
+`rdf` and `stooq` are `inactive: true` in `container/core-config/settings.yml`: the
+first answers this egress with a captcha, the second does not answer it at all
+without the VPN. That file is the only switch for an
 engine. `inactive` keeps it from loading; a `disabled` one still runs when pinned.
 
 The filtered Swedish engines — `aktienyheterna` and `placera` — publish

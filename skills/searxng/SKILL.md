@@ -152,7 +152,7 @@ ranged query — it is the only place any of those failures is visible.
   `unknown_categories` in the JSON (fork-side, 2026-10-30). `sxq` reports it on stderr, under
   `--json` too.
 - **An engine is switched in `container/core-config/settings.yml` only.** `inactive: true` keeps
-  it from loading, for a site that blocks this egress (`rdf`, mojeek): a pin to
+  it from loading, for a site that blocks this egress (`rdf`, `stooq`, mojeek): a pin to
   it runs the default search and is named in `unknown_engines`. `disabled: true` only takes it out
   of the default set; a pin still runs it. A change needs a container re-create
   (`bin/deploy-docker.sh`).

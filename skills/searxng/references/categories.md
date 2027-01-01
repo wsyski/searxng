@@ -81,12 +81,11 @@ aktienyheterna correctly answers zero for Gränges.
 
 ## stooq
 
-`stooq` (`!stq`) is registered in **both** `finance` and `finance poland` and is **enabled** in the
-deployed config: either category calls it
-and `-c news` and default general queries do not. It wraps stooq.com's
+`stooq` (`!stq`) is registered in **both** `finance` and `finance poland` and is **inactive** in the
+deployed config (stooq.com does not answer this host without the VPN), so nothing calls it. It wraps stooq.com's
 `/search/`, a PAP **news** index — not ticker lookup, which is `/q/s/` and exact-symbol only. The
 page is behind a SHA-256 proof-of-work gate and a Google consent wall; the engine clears both.
-Pin it manually with either form:
+With the engine on, either form reaches it:
 
 ```bash
 sxq orlen -c 'finance poland'

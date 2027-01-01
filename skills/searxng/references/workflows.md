@@ -16,7 +16,7 @@ sxq orlen -c 'finance poland'
 Returns SII's *Spółka tygodnia* note on ORLEN, plus a Książak note that mentions ORLEN inside
 its body (the company is **not** in that title — WordPress `search` matches body text).
 
-The `finance poland` category fans out to the eight active Polish finance engines; SearXNG runs them
+The `finance poland` category fans out to the seven active Polish finance engines; SearXNG runs them
 concurrently and caches. The engines are in `finance` and `finance poland` only, so a default
 general/news query does not reach them.
 
