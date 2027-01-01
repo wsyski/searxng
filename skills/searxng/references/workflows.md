@@ -20,7 +20,7 @@ The `finance poland` category fans out to the eight active Polish finance engine
 concurrently and caches. The engines are in `finance` and `finance poland` only, so a default
 general/news query does not reach them.
 
-For a Swedish name use `-c 'finance sweden'` (`placera` and `di`; `aktienyheterna` is inactive), which
+For a Swedish name use `-c 'finance sweden'` (`aktienyheterna`, `placera`, `di`), which
 the Avanza books ask for the same way. `-c finance` is the union of both markets and is
 the right ask when the question names no market.
 

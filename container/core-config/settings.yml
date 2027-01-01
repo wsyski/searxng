@@ -291,13 +291,13 @@ engines:
   # Do NOT switch this to the HTML ?s= page for looking more productive: a
   # nonsense query already returns 5 /blog/ links there (sidebar furniture), so
   # granges 7 and swedbank 15 are the same REST yield plus a fixed noise floor.
-  # Off: the site puts a captcha in front of every request from this egress and
-  # answers 403 (2027-01-01).
+  # A VPN exit address gets a captcha page and 403; without the VPN it answers
+  # (2027-01-01, see FAILING_SITES.md).
   - name: aktienyheterna
     engine: aktienyheterna
     categories: [finance, finance sweden]
     shortcut: akn
-    inactive: true
+    disabled: false
   # Placera (placera.se) - Avanza's editorial site: /nyheter, /analys and the
   # /pressmeddelanden wire, archive back to 2006. The one Swedish source here
   # that can answer "has anyone EVER written about this holding". Not an

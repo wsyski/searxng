@@ -72,9 +72,10 @@ curl -s -G "$SX/search" --data-urlencode "q=cybersäkerhet bolag" \
   --data-urlencode "categories=finance sweden" --data-urlencode format=json
 ```
 
-`finance sweden` unions two Swedish engines: `di` (Dagens industri, archive to 1899, no
+`finance sweden` unions three Swedish engines: `di` (Dagens industri, archive to 1899, no
 near-miss filtering, publishes `engine_data.di.site_hits`) and `placera` (Avanza's editorial
-site, archive to 2006), which keeps a row only when every query term is a whole word in it, so query the sector
+site, archive to 2006) and `aktienyheterna` (Swedish stock news, WordPress REST API). The
+latter two keep a row only when every query term is a whole word in it, so query the sector
 word rather than a guessed company name.
 
 ## Always check `.unresponsive_engines`
@@ -112,7 +113,7 @@ ranged query — it is the only place any of those failures is visible.
   on every `sii` response including a zero one, so `engine_data.sii` being present is itself the
   statement "sii ran". `sxq` prints a stderr warning when the count is non-zero. An empty `sii`
   result is not proof that sii.org.pl has nothing — check the count before concluding it.
-- **The Swedish subset is `finance sweden`.** `aktienyheterna` (`!akn`, the WordPress REST API; inactive, its site serves a captcha),
+- **The Swedish subset is `finance sweden`.** `aktienyheterna` (`!akn`, the WordPress REST API),
   `placera` (`!pla`, Avanza's editorial site, archive back to 2006) and `di` (`!di`, Dagens
   industri, archive back to at least 1899) are in `finance` and `finance sweden`; the two Avanza
   books ask for the subset once a day. `aktienyheterna` and `placera` rank near-misses into their
@@ -151,7 +152,7 @@ ranged query — it is the only place any of those failures is visible.
   `unknown_categories` in the JSON (fork-side, 2026-10-30). `sxq` reports it on stderr, under
   `--json` too.
 - **An engine is switched in `container/core-config/settings.yml` only.** `inactive: true` keeps
-  it from loading, for a site that blocks this egress (`rdf`, `aktienyheterna`, mojeek): a pin to
+  it from loading, for a site that blocks this egress (`rdf`, mojeek): a pin to
   it runs the default search and is named in `unknown_engines`. `disabled: true` only takes it out
   of the default set; a pin still runs it. A change needs a container re-create
   (`bin/deploy-docker.sh`).
